@@ -81,8 +81,9 @@ export function FilmSlider({ projects }: { projects: FilmSlide[] }) {
         const selected = position === "active";
         const visible = Math.abs(offset) <= (largeScreen ? 2 : 1);
         return <article key={`${project.id}-${index}`} className="film-slider-card" data-position={position} role="group" aria-roledescription="slide" aria-label={`${projectIndex + 1} / ${count}: ${project.title}`} aria-hidden={!visible} inert={!visible}>
-          <div className="film-card-poster">{visible && <MediaImage media={project.cover} sizes="(max-width: 650px) 56vw, 300px" />}<div className="film-card-shade" /></div>
+          <div className="film-card-poster"><MediaImage media={project.cover} sizes="(max-width: 650px) 56vw, 300px" /></div>
           {selected && project.video && <FilmCardVideo key={project.video.id} media={project.video} title={project.title} />}
+          <div className="film-card-shade" aria-hidden="true" />
           {selected ? <Link className="film-card-link" href={`/work/${project.slug}`} aria-label={`Xem phim ${project.title}`} draggable={false}>
             <span className="film-card-category">{project.tags[0] || "PRODUCT FILM"}</span>
             <div className="film-card-caption" key={project.id}><h3>{project.title.split("—")[0].trim()}</h3><p className="film-card-subtitle">— {project.client || "PRODUCT FILM"} / {project.year}</p><span className="film-card-rule" /><p className="film-card-role">{project.role}</p><span className="film-card-cta">Xem dự án <ArrowUpRight size={14} /></span></div>

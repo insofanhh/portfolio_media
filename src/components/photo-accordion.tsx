@@ -45,8 +45,8 @@ export function PhotoAccordion({ projects }: { projects: PhotoProject[] }) {
         const selected = index === active;
         const detailId = `${id}-${index}-details`;
         return <article className={`photo-accordion-panel ${selected ? "is-active" : ""}`} key={project.id}>
-          <div className="photo-panel-backdrop" aria-hidden="true">{selected && <MediaImage media={project.cover} thumbnail />}</div>
-          <MediaImage media={project.cover} className="photo-panel-image" fit={selected ? "contain" : "cover"} sizes={selected ? "(max-width: 650px) 80vw, (max-width: 1100px) 75vw, 1000px" : "100px"} />
+          <div className="photo-panel-backdrop" aria-hidden="true"><MediaImage media={project.cover} thumbnail /></div>
+          <MediaImage media={project.cover} className="photo-panel-image" fit={selected ? "contain" : "cover"} sizes="(max-width: 650px) 80vw, (max-width: 1100px) 75vw, 1000px" />
           <div className="photo-panel-shade" />
           <button type="button" className="photo-panel-trigger" ref={node => { buttons.current[index] = node; }} onClick={() => setActive(index)} aria-expanded={selected} aria-controls={detailId} aria-label={`Mở rộng ${project.type === "PHOTO" ? "bộ ảnh" : "dự án"} ${project.title}`}>
             <span className="photo-panel-number">{String(index + 1).padStart(2, "0")}</span>

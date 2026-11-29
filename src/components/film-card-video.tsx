@@ -143,7 +143,6 @@ export function FilmCardVideo({ media, title }: { media: PublicMedia; title: str
         style={{ objectPosition: `${media.focalX * 100}% ${media.focalY * 100}%` }}
         onPlaying={() => { setPlaying(true); setReady(true); setError(""); }} onPause={() => setPlaying(false)}
         onVolumeChange={event => setMuted(event.currentTarget.muted)} />
-      <div className="film-card-shade" />
     </div>
     <button className="film-card-play" type="button" onClick={() => controls.current?.toggle()}
       aria-label={`${playing ? "Tạm dừng" : "Phát"} video ${title}`}>

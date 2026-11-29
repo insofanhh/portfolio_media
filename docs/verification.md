@@ -21,3 +21,9 @@ Slider trang chủ và danh sách video giờ tự phát thẻ giữa khi đủ 
 TiDB strict TLS và hai migrations đã chạy thành công; 5 dự án, 10 media, 38 variants và admin đã được copy vào database `portfolio`. Snapshot dùng public Blob; video range HTTP 206, ảnh HTTP 200, original private không xác thực HTTP 403. Production Vercel dùng Node 24, function region `sin1`.
 
 GitHub Actions phát hiện migration `202611240002_job_payload` dùng tên bảng `processingjob`, khác `ProcessingJob` trong migration khởi tạo; MySQL Linux phân biệt viết hoa nên lỗi 1146. Đã sửa đúng casing. Trên hai database local/production đã áp dụng bản cũ, đã xác minh `payload` tồn tại, kiểu JSON, nullable, migration hoàn tất và checksum đúng bản cũ trước khi đồng bộ checksum với SQL đã sửa. Không chạy lại ALTER, không thay đổi dữ liệu hoặc schema trên các DB đó. Những DB cài mới dùng tên bảng đúng ngay từ đầu.
+
+## Cập nhật 29/11/2026 — lớp hiển thị film/photo slider
+
+Đối chiếu video `ScreenRecording_11-25-2026 20-56-13_1.mp4`: shade của film card mất khi video bắt đầu phát và chữ bộ ảnh mờ khi đổi panel. Đã làm phẳng nội dung bên trong thẻ phối cảnh, giữ một shade độc lập phía trên poster/video và dưới chữ; bỏ fade-in của chữ và backdrop blur lồng trên nội dung chuyển động. Poster, thumbnail nền và nguồn responsive của bộ ảnh không bị thay lại khi đổi lựa chọn. Quy tắc `[hidden]` toàn cục đã tồn tại và được xác minh vẫn ẩn CTA của panel đóng.
+
+ESLint, TypeScript và `next build --webpack` thành công. Kiểm tra trình duyệt Chromium local: autoplay (`readyState=4`, `paused=false`, `currentTime` tăng), Play/Pause, phím mũi tên, vòng cuối → đầu, một video được mount, 5 thẻ desktop 1440px; panel ảnh đổi bằng click/phím, chỉ một thông tin/CTA hiện, không tràn ngang ở 390px và 320px. Các screenshot kiểm tra nằm trong `.local/nov29-slider-review/` (ignored). Chưa xác minh trên Safari/iPhone thật; viewport Chromium không mô phỏng bộ compositing của WebKit.
