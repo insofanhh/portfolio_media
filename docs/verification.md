@@ -2,6 +2,8 @@
 
 ## Chuyển mục tiêu deploy sang Cloudflare — 09/12/2026
 
+- Đã kết nối Workers Builds với GitHub `insofanhh/portfolio_media`, nhánh production `codex/cloudflare-deploy`, preview builds tắt. Push commit `38b0dde` đã tạo build từ `push_event`; build đầu phát hiện unit tests gián tiếp khởi tạo DB khi không có DATABASE_URL. Đã tách tính kích thước video, kiểm tra upload và HttpError khỏi module DB; 8 unit tests qua khi DATABASE_URL rỗng và không nạp file .env. Build/deploy từ Git cần xác minh trạng thái thành công sau bản sửa này.
+
 - Đã cấu hình vinext/Workers, Prisma JS compiler + TiDB HTTPS adapter, hai R2 bucket và upload trực tiếp multipart 8 MiB. Đã bỏ @vercel/blob, route Blob và cấu hình deploy Vercel. Có hướng dẫn dashboard/CLI chi tiết tại cloudflare-first-deploy.md và migration dry-run mặc định để bảo toàn snapshot đã publish.
 - ESLint, TypeScript (tsconfig.cloudflare.json), 8 unit tests và Node production build qua; npm audit không phát hiện lỗ hổng tại thời điểm kiểm tra. Driver local MySQL chuyển sang MariaDB adapter; integration local đã qua auth/session/CSRF, upload/encode ảnh/video/HLS, publish/draft isolation, range, archive/restore và contact.
 - Workers build và built Worker preview (workerd) đã chạy được với TiDB thật qua HTTPS: homepage, điều hướng chi tiết dự án, tab hậu trường và trang login. Kiểm tra API trên built Worker: unauthenticated upload 401, wrong origin 403, login 200, authenticated projects 200, upload session không tồn tại 404, logout 200. Session kiểm thử đã logout. Truy vấn JSON/bigint/date và transaction đọc TiDB đã qua. Đã xử lý compiler WASM cần bundle và decoder JSON của TiDB adapter.

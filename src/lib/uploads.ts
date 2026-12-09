@@ -3,14 +3,9 @@ import { randomUUID } from "node:crypto";
 import { db } from "./db";
 import { limits } from "./env";
 import { HttpError } from "./http";
+import { validateUpload } from "./upload-validation";
 
-export const allowedMimes = ["image/jpeg", "image/png", "image/webp", "video/mp4", "video/quicktime", "video/webm"];
-export function validateUpload(mime: string, size: number) {
-  if (!allowedMimes.includes(mime)) throw new HttpError(400, "Dùng JPEG, PNG, WebP, MP4, MOV hoặc WebM. Chuyển HEIC sang JPEG trước khi upload.");
-  const maximum = mime.startsWith("image/") ? limits.image : limits.video;
-  if (!Number.isSafeInteger(size) || size <= 0 || size > maximum) throw new HttpError(400, "Tệp vượt quá giới hạn dung lượng.");
-  return maximum;
-}
+export { allowedMimes, validateUpload } from "./upload-validation";
 export async function reserveUpload(userId: string, name: string, mime: string, size: number) {
   const maximum = validateUpload(mime, size);
   const total = await db.media.aggregate({ _sum: { bytes: true } });

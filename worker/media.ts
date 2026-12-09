@@ -9,6 +9,7 @@ import sharp from "sharp";
 import { db } from "../src/lib/db";
 import type { Prisma } from "@prisma/client";
 import { downloadFile, storeFile } from "../src/lib/storage";
+import { fittedVideo } from "../src/lib/media-dimensions";
 
 const execute = promisify(execFile);
 const ffmpeg = () => process.env.FFMPEG_PATH || "ffmpeg";
@@ -26,10 +27,6 @@ export async function probeVideo(filename: string) {
   const rotation = Math.abs(Number(stream.side_data_list?.find(s => s.rotation !== undefined)?.rotation || stream.tags?.rotate || 0));
   const rotated = rotation % 180 === 90;
   return { width: rotated ? stream.height : stream.width, height: rotated ? stream.width : stream.height, duration, hdr: ["smpte2084", "arib-std-b67"].includes(stream.color_transfer || "") };
-}
-export function fittedVideo(width: number, height: number, shortSide = 1080) {
-  const scale = Math.min(1, shortSide / Math.min(width, height), (shortSide * 16 / 9) / Math.max(width, height));
-  return { width: Math.max(2, Math.floor(width * scale / 2) * 2), height: Math.max(2, Math.floor(height * scale / 2) * 2) };
 }
 interface Output { name: string; filename: string; kind: string; mime: string; width?: number; height?: number }
 async function imageOutputs(input: string, directory: string, prefix = "images"): Promise<Output[]> {

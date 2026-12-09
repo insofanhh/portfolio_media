@@ -5,8 +5,8 @@ import { readFile, unlink } from "node:fs/promises";
 import { hashPassword, verifyPassword } from "../src/lib/password";
 import { parseRange } from "../src/lib/range";
 import { storagePath, writeSource } from "../src/lib/storage";
-import { fittedVideo } from "../worker/media";
-import { validateUpload } from "../src/lib/uploads";
+import { fittedVideo } from "../src/lib/media-dimensions";
+import { validateUpload } from "../src/lib/upload-validation";
 import { slugify } from "../src/lib/utils";
 
 test("passwords use per-password salts and reject wrong or malformed hashes", () => {

@@ -5,10 +5,9 @@ import { ZodError } from "zod";
 import { currentUser } from "./auth";
 import { db } from "./db";
 import { appUrl } from "./env";
+import { HttpError } from "./http-error";
 
-export class HttpError extends Error {
-  constructor(public status: number, message: string) { super(message); }
-}
+export { HttpError } from "./http-error";
 export function assertOrigin(request: Request) {
   const origin = request.headers.get("origin");
   const expected = new URL(appUrl()).origin;
