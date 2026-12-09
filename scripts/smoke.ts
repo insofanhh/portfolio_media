@@ -16,6 +16,7 @@ const mediaIds: string[] = [];
 const files: string[] = [];
 const resetRateKeys: string[] = [];
 let projectId = "";
+let sharedProjectId = "";
 let cookie = "";
 async function call(url: string, method = "GET", data?: unknown, authenticated = true) {
   return fetch(new URL(url, base), { method, headers: { Origin: base, ...(authenticated && cookie ? { Cookie: cookie } : {}), ...(data !== undefined ? { "Content-Type": "application/json" } : {}) }, ...(data !== undefined ? { body: JSON.stringify(data) } : {}), redirect: "manual" });
@@ -59,8 +60,17 @@ async function main() {
   console.log("PASS: protected admin, password login, secure session flags");
   const draft = { title: `Kiểm thử ${marker}`, slug: marker, type: "PHOTO", summary: "Bản đã xuất bản ban đầu.", concept: "Kiểm tra pipeline ảnh và video hậu trường.", scope: "Tác vụ QA tự động, sẽ được dọn sau kiểm tra.", role: "QA", client: "Local test", year: 2026, credits: "Automated QA", tags: ["test"], featuredOrder: 9999, coverMediaId: null, seoTitle: "", seoDescription: "", isDemo: true };
   projectId = (await expect(await call("/api/admin/projects", "POST", draft), 201)).id;
+  await expect(await call(`/api/admin/projects/${projectId}`, "DELETE", { revision: 0 }, false), 401);
+  const crossOriginDelete = await fetch(new URL(`/api/admin/projects/${projectId}`, base), { method: "DELETE", headers: { Origin: "https://other.invalid", Cookie: cookie, "Content-Type": "application/json" }, body: JSON.stringify({ revision: 0 }) });
+  await expect(crossOriginDelete, 403);
+  await expect(await call(`/api/admin/projects/${projectId}`, "DELETE", { revision: -1 }), 400);
+  await expect(await call(`/api/admin/projects/missing-${marker}`, "DELETE", { revision: 0 }), 404);
   await expect(await call(`/api/admin/projects/${projectId}`, "PATCH", { ...draft, revision: 0 }), 200);
   await expect(await call(`/api/admin/projects/${projectId}`, "PATCH", { ...draft, title: "Stale edit", revision: 0 }), 409);
+  await expect(await call(`/api/admin/projects/${projectId}`, "DELETE", { revision: 0 }), 409);
+  const activeJob = await db.processingJob.create({ data: { type: "PUBLISH_PROJECT", projectId, status: "RUNNING", leaseUntil: new Date(Date.now() + 300_000) } });
+  try { await expect(await call(`/api/admin/projects/${projectId}`, "DELETE", { revision: 1 }), 409); }
+  finally { await db.processingJob.delete({ where: { id: activeJob.id } }); }
   assert.equal((await call(`/work/${marker}`, "GET", undefined, false)).status, 404);
   console.log("PASS: create draft, reject stale writes, hide private project");
   await expect(await call("/api/admin/uploads", "POST", { name: "unsafe.html", mime: "text/html", size: 100 }), 400);
@@ -85,6 +95,7 @@ async function main() {
   await expect(await call(`/api/admin/projects/${projectId}/publish`, "POST"), 202);
   await waitFor(async () => { const data = await project(); return data.status === "PUBLISHED" && data.publicationState === "IDLE"; }, "Project did not publish.");
   assert.equal((await call(`/work/${marker}`, "GET", undefined, false)).status, 200);
+  await expect(await call(`/api/admin/projects/${projectId}`, "DELETE", { revision: (await project()).revision }), 409);
   assert.equal((await call(privateUrl, "GET", undefined, false)).status, 200);
   current = await project();
   await expect(await call(`/api/admin/projects/${projectId}`, "PATCH", { ...draft, coverMediaId: imageId, summary: "BẢN NHÁP CHƯA CÔNG BỐ 12345", revision: current.revision }), 200);
@@ -124,6 +135,22 @@ async function main() {
   await expect(await call(`/api/admin/projects/${projectId}/archive`, "POST", { archived: false, revision: current.revision }), 200);
   assert.equal((await project()).status, "DRAFT");
   console.log("PASS: archive/restore project, long-video HLS manifest and segments");
+  sharedProjectId = (await expect(await call("/api/admin/projects", "POST", { ...draft, slug: `${marker}-shared`, title: "Shared media deletion fixture" }), 201)).id;
+  for (const id of [projectId, sharedProjectId]) await expect(await call(`/api/admin/projects/${id}/media`, "POST", { mediaId: imageId, placement: "MAIN" }), 200);
+  current = await project();
+  await expect(await call(`/api/admin/projects/${projectId}`, "DELETE", { revision: current.revision }), 200);
+  assert.equal(await db.project.findUnique({ where: { id: projectId } }), null);
+  assert.equal(await db.projectMedia.count({ where: { projectId } }), 0);
+  assert.equal(await db.auditLog.count({ where: { action: "PROJECT_DELETE", targetId: projectId } }), 1);
+  assert.equal(await db.projectMedia.count({ where: { projectId: sharedProjectId, mediaId: imageId } }), 1);
+  assert.equal((await db.media.findUniqueOrThrow({ where: { id: imageId } })).status, "READY");
+  await expect(await call(`/api/admin/projects/${projectId}`, "DELETE", { revision: current.revision }), 404);
+  await expect(await call(`/api/admin/projects/${sharedProjectId}/archive`, "POST", { archived: true, revision: 1 }), 200);
+  await expect(await call(`/api/admin/projects/${sharedProjectId}`, "DELETE", { revision: 2 }), 200);
+  assert.ok(await db.mediaVariant.count({ where: { mediaId: imageId } }));
+  const imageVariant = await db.mediaVariant.findFirstOrThrow({ where: { mediaId: imageId, mime: "image/webp" } });
+  assert.equal((await call(`/api/media/${imageId}/${imageVariant.name}`)).status, 200);
+  console.log("PASS: delete drafts/archived projects; preserve shared media, files and variants; reject published/busy/stale/unauthorized deletion");
   const contact = { name: "Local QA", email: `${marker}@example.invalid`, projectType: "PHOTO", brief: "Yêu cầu kiểm thử cục bộ, sẽ tự động dọn sau kiểm tra.", website: "" };
   await expect(await call("/api/contact", "POST", contact, false), 200);
   assert.equal(await db.inquiry.count({ where: { email: contact.email } }), 1);
@@ -142,10 +169,15 @@ async function main() {
 async function cleanup() {
   if (projectId) {
     const row = await db.project.findUnique({ where: { id: projectId } });
-    if (row?.slug !== marker) throw new Error("Refusing to remove an unexpected QA project.");
+    if (row && row.slug !== marker) throw new Error("Refusing to remove an unexpected QA project.");
     await db.publicMediaReference.deleteMany({ where: { projectId } });
     await db.processingJob.deleteMany({ where: { projectId } });
     await db.project.deleteMany({ where: { id: projectId, slug: marker } });
+  }
+  if (sharedProjectId) {
+    const row = await db.project.findUnique({ where: { id: sharedProjectId } });
+    if (row && row.slug !== `${marker}-shared`) throw new Error("Refusing to remove an unexpected shared QA project.");
+    await db.project.deleteMany({ where: { id: sharedProjectId, slug: `${marker}-shared` } });
   }
   for (const id of mediaIds) {
     const media = await db.media.findUnique({ where: { id }, include: { variants: true, _count: { select: { projects: true, publicReferences: true } } } });

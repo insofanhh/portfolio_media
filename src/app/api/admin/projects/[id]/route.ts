@@ -8,6 +8,29 @@ import { projectInclude } from "@/lib/projects";
 import { jsonSafe } from "@/lib/utils";
 
 type Context = { params: Promise<{ id: string }> };
+export async function DELETE(request: Request, { params }: Context) {
+  try {
+    const user = await adminMutation(request);
+    const { id } = await params;
+    const { revision } = z.object({ revision: z.number().int().nonnegative() }).parse(await request.json());
+    await db.$transaction(async tx => {
+      const project = await tx.project.findUnique({ where: { id } });
+      if (!project) throw new HttpError(404, "Không tìm thấy dự án.");
+      if (project.status === "PUBLISHED") throw new HttpError(409, "Hãy gỡ xuất bản dự án trước khi xóa.");
+      // Lock the current revision before deleting; concurrent edits/publication must lose the race safely.
+      const locked = await tx.project.updateMany({
+        where: { id, revision, status: { in: ["DRAFT", "ARCHIVED"] }, publicationState: { in: ["IDLE", "FAILED"] }, publicReferences: { none: {} }, jobs: { none: { status: { in: ["PENDING", "RUNNING"] } } } },
+        data: { revision: { increment: 1 } },
+      });
+      if (!locked.count) throw new HttpError(409, "Dự án đã thay đổi hoặc đang xử lý xuất bản. Hãy tải lại danh sách và thử lại.");
+      // ProjectMedia links cascade; Media, variants and storage objects stay in the library.
+      await tx.project.delete({ where: { id } });
+      await tx.auditLog.create({ data: { userId: user.id, action: "PROJECT_DELETE", targetId: id } });
+    });
+    return NextResponse.json({ ok: true });
+  } catch (error) { return routeError(error); }
+}
+
 export async function GET(_request: Request, context: Context) {
   try {
     if (!await currentUser()) throw new HttpError(401, "Vui lòng đăng nhập.");

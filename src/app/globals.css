@@ -48,3 +48,29 @@
 @media(max-width:650px){.hero-stack{width:230px;margin-right:22px;max-width:calc(100% - 22px)}.hero-with-slider .hero-media{padding:0 8px 66px}.hero-stack-card.hero-position-1{transform:translate3d(26px,0,0) scale(.9) rotate(3deg)}.hero-stack-card.hero-position-2{transform:translate3d(50px,0,0) scale(.8) rotate(3deg)}.hero-with-slider .hero-floating{left:-3px;bottom:170px}.hero-with-slider .hero-side{right:-5px}.hero-slider-controls{bottom:-8px;gap:4px}.hero-slider-arrow{width:29px}.hero-slider-dots button{min-width:16px;padding:0 3px}.hero-stack .hero-frame-title{font-size:28px}}
 @media(max-width:380px){.hero-stack{width:205px}.hero-slider-controls{gap:2px}.hero-slider-arrow{width:27px}.hero-slider-dots button{min-width:14px;padding:0 2px}.hero-stack .hero-frame-title{font-size:25px}}
 @media(prefers-reduced-motion:reduce){.hero-stack-card,.hero-backdrop-slide,.hero-slider-dots span{transition:none!important}}
+
+/* Project list actions keep navigation and destructive controls separate. */
+.admin-project-row{display:flex;align-items:center;gap:18px;border-bottom:1px solid #ece4f2}
+.admin-project-row:last-child{border-bottom:0}
+.admin-project-link{display:flex;align-items:center;gap:20px;flex:1;min-width:0;padding:19px 0}
+.admin-project-row:first-child .admin-project-link{padding-top:0}
+.admin-project-row:last-child .admin-project-link{padding-bottom:4px}
+.admin-project-link>div:first-child{flex:1;min-width:0}
+.admin-project-link>svg{flex-shrink:0;color:#b69aca}
+.project-delete-trigger{display:inline-flex;align-items:center;justify-content:center;gap:7px;flex-shrink:0;min-height:44px;padding:8px 12px;border:1px solid #eddae2;border-radius:11px;background:#fff9fb;color:#a34763;font-size:11px;transition:background .18s,border-color .18s}
+.project-delete-trigger:hover{background:#fcebf1;border-color:#d9a8ba}
+.project-delete-trigger:disabled{opacity:.55;cursor:wait}
+.project-delete-trigger:focus-visible,.project-delete-actions .button:focus-visible{outline:2px solid #a34763;outline-offset:4px}
+.project-delete-dialog{position:fixed;inset:0;width:min(440px,calc(100vw - 32px));max-height:calc(100svh - 48px);overflow:auto;margin:auto;padding:28px;border:1px solid #fff;border-radius:22px;background:#fcfafe;color:#302938;box-shadow:0 24px 90px #35213f30}
+.project-delete-dialog::backdrop{background:#30213e66;backdrop-filter:blur(6px)}
+.project-delete-symbol{display:grid;place-items:center;width:48px;height:48px;margin-bottom:18px;border-radius:15px;background:#f8e7ee;color:#a34763}
+.project-delete-dialog h2{font-size:24px;font-weight:500;letter-spacing:-.6px}
+.project-delete-dialog p{font-size:12px;line-height:1.85;color:#715d7f;overflow-wrap:anywhere}
+.project-delete-dialog .project-delete-name{margin:13px 0 10px;font-size:15px;font-weight:500;color:#493451}
+.project-delete-dialog .form-error{margin-top:14px;color:#a34763}
+.project-delete-actions{display:flex;justify-content:flex-end;flex-wrap:wrap;gap:10px;margin-top:24px}
+.project-delete-actions .button{min-height:44px;font-size:11px;padding:10px 17px}
+.project-delete-actions .project-delete-confirm{background:#a34763;color:#fff;border:1px solid #a34763;box-shadow:none}
+.project-delete-actions .project-delete-confirm:hover{background:#88364f}
+@media(max-width:650px){.admin-project-row{gap:9px}.admin-project-link{gap:9px}.admin-project-link>svg{display:none}.project-delete-trigger{padding:8px;gap:5px;font-size:10px}.admin-project-link .project-table-status{max-width:100px}.project-delete-dialog{padding:24px}.project-delete-actions .button{flex:1}}
+@media(max-width:380px){.project-delete-actions{flex-direction:column-reverse;align-items:stretch}.project-delete-actions .button{flex:auto;white-space:nowrap}}

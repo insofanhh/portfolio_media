@@ -1,5 +1,10 @@
 # Kiểm tra bản triển khai local — 24/11/2026
 
+## Xóa dự án từ danh sách quản trị — 10/12/2026
+
+- Thêm nút Xóa riêng cạnh từng dự án và hộp xác nhận có tên dự án, mặc định focus Hủy; Escape đóng và trả focus. Dự án đã xuất bản được hướng dẫn mở editor/gỡ xuất bản trước. Xóa vĩnh viễn bản nháp/lưu trữ chỉ gỡ bản ghi dự án và liên kết; media gốc/variants/tệp vẫn ở thư viện. API kiểm tra session/origin/revision, trạng thái publication, public references và active jobs trong transaction, khóa revision và ghi audit log.
+- Local MySQL integration qua: từ chối thiếu quyền/sai origin/revision cũ/dữ liệu không hợp lệ/id không tồn tại/dự án published hoặc active job; xóa draft và archived, giữ media dùng chung ở dự án khác và URL variant vẫn đọc được. 19 unit tests, lint, TypeScript và Cloudflare build qua. Browser local desktop/390px/320px: nút xóa tách khỏi link điều hướng, modal đúng tên/nội dung, Hủy/Escape không xóa, focus trở lại, không tràn ngang; màn 320px xếp nút dọc. Fixture đã dọn và session QA đã logout. Không xóa dự án thật trong production để kiểm thử.
+
 ## Chuyển mục tiêu deploy sang Cloudflare — 09/12/2026
 
 - GCP project `toigibando` đã bật billing và provision APIs, registry/build source bucket riêng, runtime/dispatcher/builder identities và bốn Secret Manager secrets. Cloud Build `bfa5f5f6-2ca9-4601-860b-ce807fcbf4b2` SUCCESS, image worker tag `83391a420aa9dba67377ef33194aa4739523ab86`. Cloud Run Job `portfolio-media-worker` Ready (2 CPU/8 GiB, scratch 4 GiB). Execution `portfolio-media-worker-d5j8f` chạy `--verify` thành công: TiDB, FFmpeg/FFprobe/Sharp, private R2 checksum, public R2 copy/HTTP, dọn probes. Dispatcher service account thực tế đổi token và gọi Job thành công; execution `portfolio-media-worker-qnk2w` thoát thành công với hàng đợi rỗng. Cloudflare đã nhận dispatcher key qua secret, không commit credential. Cloud Scheduler `portfolio-media-reconcile` đã tạo (15 phút/lần, Bearer header), lần chạy thử status code 0. Commit bật dispatch `e8dbe58` tự build/deploy thành công trên Cloudflare, version `5acd2769-f4da-4e6f-bcd2-f69f55824fc9`.
