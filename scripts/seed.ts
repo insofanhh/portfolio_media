@@ -43,7 +43,7 @@ async function register(id: string, filename: string, mime: string) {
   await db.media.upsert({ where: { id }, create: { id, ...fields }, update: fields });
 }
 async function main() {
-  if (process.env.STORAGE_DRIVER === "blob") throw new Error("Demo seed runs only with local storage. Add your real work through the admin on production.");
+  if (process.env.STORAGE_DRIVER !== "local") throw new Error("Demo seed runs only with local storage. Add your real work through the admin on production.");
   const email = process.env.ADMIN_EMAIL;
   const password = process.env.ADMIN_PASSWORD;
   if (!email || !password || password.length < 12) throw new Error("Set ADMIN_EMAIL and a password of at least 12 characters in .env.");

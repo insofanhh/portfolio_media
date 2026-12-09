@@ -1,10 +1,12 @@
 # FRAME — Media portfolio
 
+Deploy chính: **Cloudflare Workers + TiDB + R2**. Bắt đầu với [hướng dẫn cho người deploy lần đầu](docs/cloudflare-first-deploy.md). Mã nguồn không còn sử dụng Vercel Blob hoặc cấu hình deploy Vercel.
+
 Portfolio Next.js triển khai theo [layout V3](docs/layout-revision-v3.md) và [kế hoạch](docs/portfolio-plan.md). Giao diện tiếng Việt, sáng tím, ưu tiên phim sản phẩm dọc và bộ ảnh.
 
 ## Chạy local
 
-Yêu cầu Node.js 24, MySQL 8, FFmpeg và FFprobe có trong PATH. Bản triển khai Vercel cũng được cố định ở Node 24.
+Yêu cầu Node.js 24.22+, MySQL 8, FFmpeg và FFprobe có trong PATH. CLI Cloudflare yêu cầu Node 24.22+ trong nhánh 24.
 
 ```powershell
 cd C:\laragon\www\Portfolio_media
@@ -46,12 +48,12 @@ Admin có đăng nhập, bản nháp/preview riêng tư, tạo/sửa/sắp xếp
 - Ảnh xoay theo EXIF, chuyển sRGB, loại metadata, tạo WebP theo cạnh dài 480/960/1600/2560/3200 px nếu nguồn đủ lớn, chất lượng 85–90. Không upscale. Browser chọn bằng `srcSet`; không nén hao hụt lần thứ hai qua Image Optimizer. Ảnh ngoài màn hình tải lazy.
 - Video qua worker FFmpeg: H.264/AAC CRF 19, faststart, giữ chiều dọc; poster riêng. Video chỉ tải sau thao tác phát. Video trên 60 giây hoặc bản MP4 trên 40 MiB tạo thêm HLS nhiều mức 480/720/1080 theo kích thước nguồn, tự điều chỉnh và có lựa chọn chất lượng trên player HLS.js. Safari dùng HLS native.
 - Mặc định mỗi ảnh tối đa 50 MiB, video 2 GiB; giới hạn tổng **nguồn** 20 GiB. Dung lượng derivatives và băng thông cần theo dõi riêng trên cloud. HEIC cần chuyển sang JPEG trước khi upload.
-- Xuất bản tạo snapshot riêng. Chỉnh sửa draft không thay đổi nội dung đang công khai. Cloud dùng hai Blob stores private/public; worker chỉ công khai derivatives. Gỡ xuất bản ngăn truy cập mới, không thu hồi các tệp khách đã tải/cache trước đó.
+- Xuất bản tạo snapshot riêng. Chỉnh sửa draft không thay đổi nội dung đang công khai. Cloud dùng hai R2 buckets private/public; worker chỉ công khai derivatives. Gỡ xuất bản ngăn truy cập mới, không thu hồi các tệp khách đã tải/cache trước đó.
 - Đây là các cấu hình cân bằng chất lượng/tốc độ ban đầu. Cần đánh giá bằng tác phẩm thật, màn hình retina và mạng di động trước launch; chưa có kết quả Core Web Vitals production.
 
 ## Kiến trúc và lệnh kiểm tra
 
-`src/app` chứa public/admin/API; `src/components` chứa giao diện; `src/lib` chứa auth/storage/data; `prisma` chứa schema/migrations; `worker` chứa xử lý media và publication. Worker riêng để encode video không chiếm thời gian Vercel Function.
+`src/app` chứa public/admin/API; `src/components` chứa giao diện; `src/lib` chứa auth/storage/data; `prisma` chứa schema/migrations; `worker` chứa xử lý media và publication. Worker riêng để encode video không chiếm thời gian Cloudflare Worker.
 
 ```powershell
 npm run lint
@@ -66,8 +68,12 @@ Integration cần MySQL, web và worker đang chạy, chỉ cho phép local stor
 
 Nếu chạy integration nhiều lần trên local trong cùng giờ, dùng `npm run test:integration -- --reset-local-rate-limits` để xóa đúng bucket rate limit loopback dành cho kiểm thử. Cờ này chỉ cho phép `APP_URL` localhost/127.0.0.1 và local storage; không tắt rate limit của server. Test còn kiểm tra yêu cầu liên hệ vượt giới hạn bị trả về 429.
 
-**Windows:** dừng `npm run dev` trước `npm run build` hoặc `npm run db:generate` vì Prisma DLL đang được web/worker sử dụng. Dùng Webpack do lỗi junction Prisma/Turbopack trên máy này. Muốn xem bản production local: build rồi `npm start`; mở terminal khác chạy `npm run worker`.
+**Windows:** dừng `npm run dev` trước `npm run build` hoặc `npm run db:generate` để tránh hai quá trình cùng thay build output. Prisma hiện dùng JS query compiler và driver adapter, không dùng native query engine. Dùng Webpack do lỗi junction Prisma/Turbopack trên máy này. Muốn xem bản production local: build rồi `npm start`; mở terminal khác chạy `npm run worker`.
 
-## Đưa lên cloud sau
+## Đưa lên Cloudflare
 
-Mã nguồn được quản lý tại [GitHub — insofanhh/portfolio_media](https://github.com/insofanhh/portfolio_media), nhánh `main`. Xem [hướng dẫn triển khai](docs/deployment.md), [vận hành](docs/operations.md) và `.env.example`. Đã chuẩn bị CI, migrations, worker Docker và bộ kiểm tra cấu hình. Chưa provision Vercel/Blob/TiDB/Cloud Run và chưa chạy kiểm thử cloud. Không cần nhập khóa cloud để xem bản local.
+Đọc [hướng dẫn từng bước từ dashboard Cloudflare](docs/cloudflare-first-deploy.md). Web dùng `npm run build:cloudflare` và `npm run deploy:cloudflare`; `cloudflare.settings.json` chứa URL/account/bucket không bí mật, `.local/cloudflare.env` chứa secrets cho lệnh Node và FFmpeg. Runtime secrets nhập trên Worker Settings. R2 upload trực tiếp nhiều phần 8 MiB; bản gốc/private và bản public tách bucket.
+
+`DATABASE_DRIVER=tidb` dùng HTTPS adapter và compiler WASM được bundle cho workerd; local MySQL dùng adapter MariaDB trên Node. FFmpeg vẫn chạy ngoài Worker bằng `npm run with-env -- .local/cloudflare.env worker` (poll). Máy cá nhân phải luôn bật khi cần xử lý; container host là lựa chọn vận hành liên tục.
+
+Nếu đang dùng TiDB/media trên Blob trước đây: backup DB, dừng ghi, dùng `media:migrate-r2` theo hướng dẫn để copy tệp và đổi snapshot; không seed/reset DB production. File cũ chỉ phục vụ migration, không còn là backend lưu trữ ứng dụng. Chưa có bucket/key Cloudflare thật thì build và kiểm tra runtime vẫn chưa đồng nghĩa đã deploy hay đã chuyển media.

@@ -5,7 +5,7 @@ import { api } from "@/lib/client-api";
 import { formatBytes } from "@/lib/utils";
 import type { Placement } from "@/lib/types";
 
-interface Reservation { mediaId: string; sessionId: string; path: string; driver: "local" | "blob" }
+interface Reservation { mediaId: string; sessionId: string; path: string; driver: "local" | "r2" }
 interface UploadItem { id: string; file: File; percent: number; state: "waiting" | "uploading" | "done" | "error" | "cancelled"; error?: string; reservation?: Reservation }
 export function UploadPanel({ projectId, placement = "MAIN", onChange }: { projectId?: string; placement?: Placement; onChange?: () => void }) {
   const [items, setItems] = useState<UploadItem[]>([]);
@@ -19,11 +19,11 @@ export function UploadPanel({ projectId, placement = "MAIN", onChange }: { proje
       const reservation = item.reservation || await api<Reservation>("/api/admin/uploads", { method: "POST", body: JSON.stringify({ name: item.file.name, mime: item.file.type || (item.file.name.toLowerCase().endsWith(".mov") ? "video/quicktime" : "application/octet-stream"), size: item.file.size, projectId, placement: target }) });
       item.reservation = reservation;
       update(item.id, { reservation });
-      if (reservation.driver === "blob") {
-        const { upload } = await import("@vercel/blob/client");
+      if (reservation.driver === "r2") {
+        const { uploadToR2 } = await import("@/lib/r2-upload-client");
         const controller = new AbortController();
         aborters.current.set(item.id, () => controller.abort());
-        await upload(reservation.path, item.file, { access: "private", handleUploadUrl: "/api/admin/uploads/blob", clientPayload: reservation.sessionId, multipart: item.file.size > 5 * 1024 ** 2, abortSignal: controller.signal, onUploadProgress: event => update(item.id, { percent: Math.round(event.percentage) }) });
+        await uploadToR2(item.file, reservation.sessionId, controller.signal, percent => update(item.id, { percent }));
       } else {
         await new Promise<void>((resolve, reject) => {
           const xhr = new XMLHttpRequest();

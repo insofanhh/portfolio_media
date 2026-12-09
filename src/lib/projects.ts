@@ -2,7 +2,7 @@ import { Prisma } from "@prisma/client";
 import { unstable_cache } from "next/cache";
 import { db } from "./db";
 import { defaultSettings, type Settings, type PublicMedia, type PublicProject } from "./types";
-import { isBlob } from "./env";
+import { isR2 } from "./env";
 
 export const projectInclude = { media: { include: { media: { include: { variants: true } } }, orderBy: { sortOrder: "asc" as const } } } satisfies Prisma.ProjectInclude;
 export type ProjectRecord = Prisma.ProjectGetPayload<{ include: typeof projectInclude }>;
@@ -15,7 +15,7 @@ export function mediaView(row: ProjectRecord["media"][number], published = false
     focalX: row.focalX, focalY: row.focalY,
     variants: media.variants.filter(v => v.kind !== "HLS_ASSET" && (published ? Boolean(v.publicKey) && v.kind !== "MASTER" : v.kind !== "MASTER")).map(v => ({
       id: v.id, kind: v.kind, name: v.name, width: v.width, height: v.height, bytes: Number(v.bytes), mime: v.mime,
-      url: published && isBlob() ? v.publicKey! : `/api/media/${media.id}/${v.name}?v=${media.version}`,
+      url: published && isR2() ? v.publicKey! : `/api/media/${media.id}/${v.name}?v=${media.version}`,
     })),
   };
 }

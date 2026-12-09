@@ -6,7 +6,7 @@ export function requiredEnv(name: string): string {
   return value;
 }
 
-export const isBlob = () => process.env.STORAGE_DRIVER === "blob";
+export const isR2 = () => process.env.STORAGE_DRIVER === "r2";
 export const appUrl = () => process.env.APP_URL || "http://127.0.0.1:3000";
 export const limits = {
   image: Number(process.env.MAX_IMAGE_BYTES || 50 * 1024 ** 2),

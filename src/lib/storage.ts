@@ -1,10 +1,10 @@
-import { createReadStream, createWriteStream } from "node:fs";
+import { createWriteStream } from "node:fs";
 import { mkdir, readFile, stat, unlink, copyFile } from "node:fs/promises";
 import path from "node:path";
 import { Readable } from "node:stream";
 import { pipeline } from "node:stream/promises";
-import { del, get, head, put } from "@vercel/blob";
-import { isBlob, requiredEnv } from "./env";
+import { isR2 } from "./env";
+import { r2Copy, r2Read, r2Remove, r2Size, r2StoreFile } from "./r2";
 
 export function storagePath(key: string) {
   const base = path.resolve(process.env.LOCAL_STORAGE_DIR || ".local/storage");
@@ -13,7 +13,7 @@ export function storagePath(key: string) {
   return resolved;
 }
 export async function writeSource(key: string, body: ReadableStream<Uint8Array>, maximum: number) {
-  if (isBlob()) throw new Error("Blob uploads must go directly from the browser.");
+  if (isR2()) throw new Error("R2 uploads must go directly from the browser.");
   const target = storagePath(key);
   await mkdir(path.dirname(target), { recursive: true });
   let size = 0;
@@ -36,15 +36,7 @@ export async function writeSource(key: string, body: ReadableStream<Uint8Array>,
   } finally { reader.releaseLock(); }
 }
 export async function storeFile(key: string, filename: string, mime: string, publicAccess = false) {
-  if (isBlob()) {
-    const result = await put(key, createReadStream(filename), {
-      access: publicAccess ? "public" : "private",
-      token: requiredEnv(publicAccess ? "BLOB_PUBLIC_READ_WRITE_TOKEN" : "BLOB_READ_WRITE_TOKEN"),
-      contentType: mime, addRandomSuffix: false, allowOverwrite: true, multipart: true,
-      cacheControlMaxAge: 31536000,
-    });
-    return result.url;
-  }
+  if (isR2()) return r2StoreFile(key, filename, mime, publicAccess);
   const target = storagePath(key);
   await mkdir(path.dirname(target), { recursive: true });
   if (path.resolve(filename) !== target) await copyFile(filename, target);
@@ -52,31 +44,21 @@ export async function storeFile(key: string, filename: string, mime: string, pub
 }
 export async function downloadFile(key: string, filename: string) {
   await mkdir(path.dirname(filename), { recursive: true });
-  if (!isBlob()) { await copyFile(storagePath(key), filename); return; }
-  const result = await get(key, { access: "private", token: requiredEnv("BLOB_READ_WRITE_TOKEN") });
-  if (!result || !result.stream) throw new Error("Không đọc được tệp nguồn.");
-  await pipeline(Readable.fromWeb(result.stream as never), createWriteStream(filename));
+  if (!isR2()) { await copyFile(storagePath(key), filename); return; }
+  await pipeline(Readable.fromWeb(await r2Read(key) as never), createWriteStream(filename));
 }
 export async function publicCopy(key: string, publicPath: string, mime: string) {
-  if (!isBlob()) return key;
-  const result = await get(key, { access: "private", token: requiredEnv("BLOB_READ_WRITE_TOKEN") });
-  if (!result || !result.stream) throw new Error("Không đọc được bản hiển thị.");
-  const output = await put(publicPath, result.stream, {
-    access: "public", token: requiredEnv("BLOB_PUBLIC_READ_WRITE_TOKEN"),
-    contentType: mime, addRandomSuffix: false, allowOverwrite: true, multipart: true, cacheControlMaxAge: 31536000,
-  });
-  return output.url;
+  if (!isR2()) return key;
+  return r2Copy(key, publicPath, mime);
 }
 export async function removeStored(key: string, publicAccess = false) {
-  if (isBlob()) await del(key, { token: requiredEnv(publicAccess ? "BLOB_PUBLIC_READ_WRITE_TOKEN" : "BLOB_READ_WRITE_TOKEN") });
+  if (isR2()) await r2Remove(key, publicAccess);
   else await unlink(storagePath(key)).catch(error => { if ((error as NodeJS.ErrnoException).code !== "ENOENT") throw error; });
 }
 export async function sourceSize(key: string) {
-  return isBlob() ? (await head(key, { token: requiredEnv("BLOB_READ_WRITE_TOKEN") })).size : (await stat(storagePath(key))).size;
+  return isR2() ? await r2Size(key) : (await stat(storagePath(key))).size;
 }
 export async function readStored(key: string) {
-  if (!isBlob()) return readFile(storagePath(key));
-  const result = await get(key, { access: "private", token: requiredEnv("BLOB_READ_WRITE_TOKEN") });
-  if (!result || !result.stream) throw new Error("Tệp không tồn tại.");
-  return Buffer.from(await new Response(result.stream).arrayBuffer());
+  if (!isR2()) return readFile(storagePath(key));
+  return Buffer.from(await new Response(await r2Read(key)).arrayBuffer());
 }

@@ -5,6 +5,7 @@ import os from "node:os";
 import { db } from "../src/lib/db";
 import { processMedia } from "./media";
 import { deleteMedia, publishProject, unpublishProject } from "./publication";
+import { reconcileJobs } from "../src/lib/reconcile";
 
 let stopping = false;
 process.on("SIGINT", () => { stopping = true; });
@@ -49,9 +50,14 @@ export async function drainOne() {
 }
 async function main() {
   const once = process.argv.includes("--once");
+  let lastMaintenance = 0;
   console.log(`[worker] ready (${once ? "drain" : "poll"})`);
   while (!stopping) {
     try {
+      if (Date.now() - lastMaintenance >= 5 * 60 * 1000) {
+        await reconcileJobs();
+        lastMaintenance = Date.now();
+      }
       const worked = await drainOne();
       if (!worked && once) break;
       if (!worked) await new Promise(resolve => setTimeout(resolve, 2000));

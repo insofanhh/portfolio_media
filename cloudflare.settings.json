@@ -1,0 +1,7 @@
+{
+  "accountId": "",
+  "appUrl": "https://anhhv-media-portfolio.REPLACE.workers.dev",
+  "privateBucket": "portfolio-media-private",
+  "publicBucket": "portfolio-media-public",
+  "publicMediaUrl": "https://pub-REPLACE.r2.dev"
+}

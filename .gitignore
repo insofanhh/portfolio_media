@@ -12,3 +12,9 @@ playwright-report/
 design/*-qa*.html
 design/portfolio-qa*.html
 *.log
+/dist/
+.vinext/
+.cloudflare/
+.dev.vars*
+!.dev.vars.example
+.wrangler/

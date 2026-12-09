@@ -1,6 +1,6 @@
 import { Prisma } from "@prisma/client";
 import { db } from "../src/lib/db";
-import { appUrl, isBlob } from "../src/lib/env";
+import { appUrl, isR2 } from "../src/lib/env";
 import { projectInclude, projectView } from "../src/lib/projects";
 import { publicCopy, removeStored } from "../src/lib/storage";
 
@@ -49,7 +49,7 @@ export async function unpublishProject(projectId: string, mediaIds: string[]) {
     if (await db.projectMedia.count({ where: { mediaId, project: { publicationState: { in: ["QUEUED", "PUBLISHING"] } } } })) continue;
     const variants = await db.mediaVariant.findMany({ where: { mediaId, publicKey: { not: null } } });
     for (const variant of variants) {
-      if (isBlob()) await removeStored(variant.publicKey!, true);
+      if (isR2()) await removeStored(variant.publicKey!, true);
       await db.mediaVariant.update({ where: { id: variant.id }, data: { publicKey: null } });
     }
   }
@@ -60,7 +60,7 @@ export async function deleteMedia(mediaId: string) {
   if (!media.deleteAfter || media.deleteAfter > new Date()) throw new Error("Media vẫn trong thời gian khôi phục.");
   if (media._count.projects || media._count.publicReferences) throw new Error("Media vẫn đang được sử dụng.");
   for (const variant of media.variants) {
-    if (variant.publicKey && isBlob()) await removeStored(variant.publicKey, true);
+    if (variant.publicKey && isR2()) await removeStored(variant.publicKey, true);
     await removeStored(variant.storageKey);
   }
   await removeStored(media.sourceKey);

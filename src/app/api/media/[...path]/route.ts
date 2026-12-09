@@ -1,10 +1,10 @@
 import { createReadStream } from "node:fs";
 import { stat } from "node:fs/promises";
 import { Readable } from "node:stream";
-import { get } from "@vercel/blob";
 import { db } from "@/lib/db";
 import { currentUser } from "@/lib/auth";
-import { isBlob, requiredEnv } from "@/lib/env";
+import { isR2 } from "@/lib/env";
+import { r2Read } from "@/lib/r2";
 import { storagePath } from "@/lib/storage";
 import { parseRange } from "@/lib/range";
 
@@ -17,20 +17,18 @@ async function serve(request: Request, context: Context, headOnly = false) {
   if (!variant || variant.media.status !== "READY" || variant.kind === "MASTER") return new Response(null, { status: 404 });
   const published = variant.media._count.publicReferences > 0 && Boolean(variant.publicKey);
   if (!published && !await currentUser()) return new Response(null, { status: 404 });
-  if (published && isBlob()) return Response.redirect(variant.publicKey!, 307);
-  const bytes = isBlob() ? Number(variant.bytes) : (await stat(storagePath(variant.storageKey))).size;
+  if (published && isR2()) return Response.redirect(variant.publicKey!, 307);
+  const bytes = isR2() ? Number(variant.bytes) : (await stat(storagePath(variant.storageKey))).size;
   let range;
   try { range = parseRange(request.headers.get("range"), bytes); }
   catch { return new Response(null, { status: 416, headers: { "Content-Range": `bytes */${bytes}` } }); }
-  if (isBlob() && range) range.end = Math.min(range.end, range.start + 4 * 1024 ** 2 - 1);
+  if (isR2() && range) range.end = Math.min(range.end, range.start + 4 * 1024 ** 2 - 1);
   const headers = new Headers({ "Content-Type": variant.mime, "X-Content-Type-Options": "nosniff", "Accept-Ranges": "bytes", "Cache-Control": published ? "public, max-age=31536000, immutable" : "private, no-store" });
   headers.set("Content-Length", String(range ? range.end - range.start + 1 : bytes));
   if (range) headers.set("Content-Range", `bytes ${range.start}-${range.end}/${bytes}`);
   if (headOnly) return new Response(null, { status: range ? 206 : 200, headers });
-  if (isBlob()) {
-    const result = await get(variant.storageKey, { access: "private", token: requiredEnv("BLOB_READ_WRITE_TOKEN"), ...(range ? { headers: { Range: `bytes=${range.start}-${range.end}` } } : {}) });
-    if (!result?.stream) return new Response(null, { status: 404 });
-    return new Response(result.stream, { status: range ? 206 : 200, headers });
+  if (isR2()) {
+    return new Response(await r2Read(variant.storageKey, range || undefined), { status: range ? 206 : 200, headers });
   }
   return new Response(Readable.toWeb(createReadStream(storagePath(variant.storageKey), range ? { start: range.start, end: range.end } : undefined)) as ReadableStream<Uint8Array>, { status: range ? 206 : 200, headers });
 }

@@ -1,14 +1,14 @@
 import { NextResponse } from "next/server";
 import { randomUUID } from "node:crypto";
 import { db } from "@/lib/db";
-import { isBlob } from "@/lib/env";
+import { isR2 } from "@/lib/env";
 import { adminMutation, HttpError, routeError } from "@/lib/http";
 import { removeStored, writeSource } from "@/lib/storage";
 import { finishUpload } from "@/lib/uploads";
 
 export async function PUT(request: Request, { params }: { params: Promise<{ id: string }> }) {
   try {
-    if (isBlob() || process.env.VERCEL) throw new HttpError(404, "Endpoint này chỉ dùng trong môi trường local.");
+    if (isR2() || process.env.DEPLOYMENT_PLATFORM === "cloudflare") throw new HttpError(404, "Endpoint này chỉ dùng trong môi trường local.");
     const user = await adminMutation(request);
     const { id } = await params;
     const media = await db.media.findUnique({ where: { id }, include: { upload: true } });

@@ -1,5 +1,14 @@
 # Kiểm tra bản triển khai local — 24/11/2026
 
+## Chuyển mục tiêu deploy sang Cloudflare — 09/12/2026
+
+- Đã cấu hình vinext/Workers, Prisma JS compiler + TiDB HTTPS adapter, hai R2 bucket và upload trực tiếp multipart 8 MiB. Đã bỏ @vercel/blob, route Blob và cấu hình deploy Vercel. Có hướng dẫn dashboard/CLI chi tiết tại cloudflare-first-deploy.md và migration dry-run mặc định để bảo toàn snapshot đã publish.
+- ESLint, TypeScript (tsconfig.cloudflare.json), 8 unit tests và Node production build qua; npm audit không phát hiện lỗ hổng tại thời điểm kiểm tra. Driver local MySQL chuyển sang MariaDB adapter; integration local đã qua auth/session/CSRF, upload/encode ảnh/video/HLS, publish/draft isolation, range, archive/restore và contact.
+- Workers build và built Worker preview (workerd) đã chạy được với TiDB thật qua HTTPS: homepage, điều hướng chi tiết dự án, tab hậu trường và trang login. Kiểm tra API trên built Worker: unauthenticated upload 401, wrong origin 403, login 200, authenticated projects 200, upload session không tồn tại 404, logout 200. Session kiểm thử đã logout. Truy vấn JSON/bigint/date và transaction đọc TiDB đã qua. Đã xử lý compiler WASM cần bundle và decoder JSON của TiDB adapter.
+- Chưa provision/deploy tài khoản Cloudflare, chưa có R2 credentials thật, chưa kiểm thử multipart/CORS/publish với R2 thật và chưa chạy migration media production. Preview hiện đọc snapshot cũ nên URL media vẫn có thể trỏ tới Blob cho đến cutover. Bucket private/public, CORS, worker FFmpeg và migration là các bước cần nghiệm thu sau khi chủ website cấu hình tài khoản. Vercel project/store đang tồn tại chưa bị xóa hay tắt bởi thay đổi mã nguồn này.
+
+## Kiểm tra ban đầu — 24/11/2026
+
 Môi trường: Windows, Node 24.20.0, Next 16.4.6 Webpack, Prisma 6.19.3, MySQL 8.0.30 riêng cổng 3307, local storage và FFmpeg.
 
 - Production build thành công, gồm kiểm tra TypeScript và prerender các trang công khai.

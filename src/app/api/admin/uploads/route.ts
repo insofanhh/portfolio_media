@@ -3,7 +3,7 @@ import { z } from "zod";
 import { db } from "@/lib/db";
 import { adminMutation, HttpError, rateLimit, routeError } from "@/lib/http";
 import { reserveUpload } from "@/lib/uploads";
-import { isBlob } from "@/lib/env";
+import { isR2 } from "@/lib/env";
 import { workerConfigured } from "@/lib/worker-dispatch";
 
 export async function POST(request: Request) {
@@ -18,6 +18,6 @@ export async function POST(request: Request) {
       await tx.projectMedia.create({ data: { projectId: input.projectId!, mediaId: media.id, placement: input.placement, sortOrder: await tx.projectMedia.count({ where: { projectId: input.projectId } }) } });
       await tx.project.update({ where: { id: input.projectId }, data: { revision: { increment: 1 } } });
     });
-    return NextResponse.json({ mediaId: media.id, sessionId: media.upload!.id, path: media.upload!.path, driver: isBlob() ? "blob" : "local" }, { status: 201 });
+    return NextResponse.json({ mediaId: media.id, sessionId: media.upload!.id, path: media.upload!.path, driver: isR2() ? "r2" : "local" }, { status: 201 });
   } catch (error) { return routeError(error); }
 }

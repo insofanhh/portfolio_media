@@ -3,7 +3,7 @@
   "version": "1.0.0",
   "private": true,
   "engines": {
-    "node": "24.x"
+    "node": ">=24.22.0 <25"
   },
   "scripts": {
     "dev": "concurrently -k -n web,media \"next dev --webpack --hostname 127.0.0.1\" \"tsx watch worker/index.ts\"",
@@ -11,7 +11,7 @@
     "build": "prisma generate && next build --webpack",
     "start": "next start --hostname 127.0.0.1",
     "lint": "eslint src worker scripts tests",
-    "typecheck": "tsc --noEmit",
+    "typecheck": "tsc --noEmit -p tsconfig.cloudflare.json",
     "test": "tsx --test tests/*.test.ts",
     "test:integration": "tsx scripts/smoke.ts",
     "db:generate": "prisma generate",
@@ -21,12 +21,29 @@
     "check:production": "tsx scripts/check-production.ts",
     "worker": "tsx worker/index.ts",
     "worker:once": "tsx worker/index.ts --once",
-    "postinstall": "prisma generate"
+    "postinstall": "prisma generate",
+    "dev:vinext": "vite dev --port 3001",
+    "build:vinext": "npm run build:cloudflare",
+    "start:vinext": "vite preview",
+    "deploy:vinext": "vinext-cloudflare deploy",
+    "build:cloudflare": "prisma generate && vite build",
+    "preview:cloudflare": "vite preview --mode preview-local --host 127.0.0.1 --port 3001",
+    "deploy:cloudflare": "vinext-cloudflare deploy",
+    "with-env": "tsx scripts/with-env.ts",
+    "media:migrate-r2": "tsx scripts/migrate-media-r2.ts",
+    "build:cloudflare:local": "prisma generate && vite build --mode preview-local"
   },
   "dependencies": {
+    "@aws-sdk/client-s3": "^3.1187.0",
+    "@aws-sdk/lib-storage": "^3.1187.0",
+    "@aws-sdk/s3-request-presigner": "^3.1187.0",
     "@fontsource/be-vietnam-pro": "5.3.0",
+    "@prisma/adapter-mariadb": "^6.19.3",
     "@prisma/client": "6.19.3",
-    "@vercel/blob": "2.9.0",
+    "@smithy/fetch-http-handler": "^5.8.1",
+    "@tidbcloud/prisma-adapter": "^6.17.0",
+    "@tidbcloud/serverless": "^0.3.0",
+    "@vinext/cloudflare": "^1.5.1",
     "dotenv": "^17.2.3",
     "google-auth-library": "^10.5.0",
     "hls.js": "^1.6.15",
@@ -34,25 +51,35 @@
     "next": "16.4.6",
     "react": "^19.2.0",
     "react-dom": "^19.2.0",
+    "react-server-dom-webpack": "^19.3.1",
     "sharp": "0.35.5",
+    "vinext": "^1.4.8",
     "zod": "4.6.7"
   },
   "devDependencies": {
+    "@cloudflare/vite-plugin": "^2.0.1",
     "@types/node": "^24.10.0",
     "@types/react": "^19.2.0",
     "@types/react-dom": "^19.2.0",
+    "@vitejs/plugin-react": "^6.3.1",
+    "@vitejs/plugin-rsc": "^0.5.41",
+    "cf": "^1.0.0",
     "concurrently": "^9.2.1",
     "eslint": "^9.39.0",
     "eslint-config-next": "16.4.6",
     "prisma": "6.19.3",
     "tsx": "^4.21.0",
-    "typescript": "^5.9.3"
+    "typescript": "^5.9.3",
+    "vite": "^8.3.0"
   },
   "overrides": {
     "@prisma/config": {
       "deepmerge-ts": "8.0.2",
       "effect": "3.22.5"
     },
-    "@vercel/cli-config": "0.4.0"
-  }
+    "mariadb": "3.5.5",
+    "fflate": "0.7.5",
+    "cross-spawn": "^7.1.1"
+  },
+  "type": "module"
 }

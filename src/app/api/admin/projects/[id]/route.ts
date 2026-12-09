@@ -21,7 +21,7 @@ export async function PATCH(request: Request, context: Context) {
   try {
     const user = await adminMutation(request);
     const { id } = await context.params;
-    const raw = await request.json();
+    const raw = z.record(z.string(), z.unknown()).parse(await request.json());
     const data = projectSchema.parse(raw);
     const revision = z.number().int().nonnegative().parse(raw.revision);
     const current = await db.project.findUnique({ where: { id } });

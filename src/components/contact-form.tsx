@@ -12,8 +12,8 @@ export function ContactForm({ project = "" }: { project?: string }) {
     const form = new FormData(event.currentTarget);
     try {
       const response = await fetch("/api/contact", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(Object.fromEntries(form)) });
-      const body = await response.json();
-      if (!response.ok) throw new Error(body.error);
+      const body = await response.json() as { error?: string };
+      if (!response.ok) throw new Error(body.error || "Không gửi được lời nhắn.");
       setSent(true);
     } catch (err) { setError(err instanceof Error ? err.message : "Không gửi được lời nhắn. Vui lòng thử lại."); }
     finally { setPending(false); }

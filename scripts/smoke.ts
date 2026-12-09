@@ -40,7 +40,7 @@ async function upload(filename: string, mime: string, placement = "MAIN") {
   return reservation.mediaId as string;
 }
 async function main() {
-  assert.notEqual(process.env.STORAGE_DRIVER, "blob", "Smoke fixtures are local-only.");
+  assert.equal(process.env.STORAGE_DRIVER, "local", "Smoke fixtures are local-only.");
   assert.ok(["127.0.0.1", "localhost"].includes(new URL(base).hostname), "Smoke fixtures require a loopback APP_URL.");
   if (process.argv.includes("--reset-local-rate-limits")) {
     const keys = [["login", 900], ["contact", 3600], ["upload", 3600]].map(([purpose, seconds]) => createHash("sha256").update(`${purpose}:local:${Math.floor(Date.now() / (Number(seconds) * 1000))}`).digest("hex"));

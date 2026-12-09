@@ -21,7 +21,7 @@ export async function adminMutation(request: Request) {
   return user;
 }
 export async function rateLimit(request: Request, purpose: string, maximum: number, seconds: number) {
-  const forwarded = process.env.VERCEL ? request.headers.get("x-forwarded-for")?.split(",")[0] : "local";
+  const forwarded = process.env.DEPLOYMENT_PLATFORM === "cloudflare" ? request.headers.get("cf-connecting-ip") : "local";
   const period = Math.floor(Date.now() / (seconds * 1000));
   const key = createHash("sha256").update(`${purpose}:${forwarded || "unknown"}:${period}`).digest("hex");
   const row = await db.rateLimit.upsert({ where: { key }, create: { key, expiresAt: new Date((period + 1) * seconds * 1000) }, update: { count: { increment: 1 } } });
