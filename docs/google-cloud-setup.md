@@ -1,6 +1,6 @@
 # Tạo Google Cloud project cho worker media
 
-Phương án hiện được chọn thay Oracle. Hướng dẫn triển khai được cập nhật tại [cloud-run-jobs.md](cloud-run-jobs.md), gồm bộ build/deploy, runtime secrets, IAM và điều kiện bật dispatch. Website/admin chạy trên Cloudflare Workers; ảnh/video ở R2. Mặc định vẫn MEDIA_WORKER_MODE=poll cho đến khi Cloud Run được nghiệm thu; upload hiện hoạt động với worker local.
+Phương án hiện được chọn thay Oracle. Project `toigibando` đã triển khai Job `portfolio-media-worker` tại `asia-southeast1`; website/admin trên Cloudflare Workers gọi Job khi có việc, ảnh/video ở R2. Xem [cloud-run-jobs.md](cloud-run-jobs.md) và [kết quả nghiệm thu](verification.md). Các bước bên dưới dùng khi cần tạo lại cấu hình trong project mới; không chạy lại thao tác tạo tài nguyên hoặc credential đã có.
 
 ## Bước bạn cần thực hiện
 
@@ -16,7 +16,7 @@ gcloud services enable run.googleapis.com artifactregistry.googleapis.com cloudb
 
 4. Gửi Project ID và cho biết bạn đã làm đến bước nào. Không gửi mật khẩu Google hay private key trong chat. Để thao tác tiếp từ máy local cần có phiên Google Cloud được xác thực; Project ID chỉ xác định project, không tự cấp quyền truy cập.
 
-## Các phần còn lại cần triển khai
+## Các thành phần triển khai
 
 - Build `Dockerfile.worker`, đẩy image vào Artifact Registry, tạo Cloud Run **Job** `portfolio-media-worker` tại `asia-southeast1`.
 - Worker dùng identity riêng để đọc đúng secrets của dự án: TiDB URL, R2 Account ID, Access Key ID, Secret Access Key, hai tên bucket và public media URL, APP_URL và WORKER_SECRET. Web dùng service account khác, chỉ có `roles/run.invoker` trên job để gọi `run.jobs.run`; không cần Owner/Editor. [Service identity](https://docs.cloud.google.com/run/docs/configuring/jobs/service-identity), [quyền thực thi job](https://docs.cloud.google.com/run/docs/execute/jobs).

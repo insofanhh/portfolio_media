@@ -34,9 +34,14 @@ gcloud services enable run.googleapis.com artifactregistry.googleapis.com cloudb
 gcloud artifacts repositories create portfolio-media --repository-format=docker --location="$TASK_REGION" --project="$TASK_PROJECT_ID"
 gcloud iam service-accounts create portfolio-media-runtime --display-name="Portfolio media runtime" --project="$TASK_PROJECT_ID"
 gcloud iam service-accounts create portfolio-media-dispatcher --display-name="Portfolio website job dispatcher" --project="$TASK_PROJECT_ID"
+gcloud iam service-accounts create portfolio-media-builder --display-name="Portfolio media image builder" --project="$TASK_PROJECT_ID"
+gcloud storage buckets create "gs://${TASK_PROJECT_ID}-portfolio-build-source" --location="$TASK_REGION" --uniform-bucket-level-access --public-access-prevention --project="$TASK_PROJECT_ID"
+gcloud artifacts repositories add-iam-policy-binding portfolio-media --location="$TASK_REGION" --project="$TASK_PROJECT_ID" --member="serviceAccount:portfolio-media-builder@${TASK_PROJECT_ID}.iam.gserviceaccount.com" --role=roles/artifactregistry.writer
+gcloud storage buckets add-iam-policy-binding "gs://${TASK_PROJECT_ID}-portfolio-build-source" --member="serviceAccount:portfolio-media-builder@${TASK_PROJECT_ID}.iam.gserviceaccount.com" --role=roles/storage.objectViewer
+gcloud projects add-iam-policy-binding "$TASK_PROJECT_ID" --member="serviceAccount:portfolio-media-builder@${TASK_PROJECT_ID}.iam.gserviceaccount.com" --role=roles/logging.logWriter --condition=None
 ```
 
-Nếu tài nguyên đã có, đọc cấu hình trước; không xóa/recreate. Cloud Build cần identity có quyền build, ghi Artifact Registry và log. Kiểm tra identity build mặc định trong Console, không cấp Owner/Editor để né lỗi. Người deploy cần quyền build/deploy/actAs runtime account; dispatcher chỉ gọi job.
+Nếu tài nguyên đã có, đọc cấu hình trước; không xóa/recreate. Script build dùng builder account riêng, quyền ghi registry/log và đọc source bucket như trên; không cấp Owner/Editor để né lỗi. Người deploy cần quyền build/deploy/actAs các account liên quan; dispatcher chỉ gọi job.
 
 ## 4. Runtime và secrets
 
@@ -84,7 +89,7 @@ Sau khi kiểm thử job và IAM thật thành công, điền projectId/region/j
 ## 7. Nghiệm thu, bảo trì, rollback
 
 1. Execute job bằng Console hoặc gcloud run jobs execute, kiểm tra logs/config. Không seed/reset/migrate DB production.
-2. Chờ worker local xong job rồi Ctrl+C. Upload ảnh/video nhỏ từ website, kiểm tra job tự chạy, READY, publish/unpublish và public/private media khi máy local không chạy worker.
+2. Chờ worker local xong job rồi Ctrl+C. Upload ảnh/video nhỏ từ website, kiểm tra job tự chạy, READY, publish/unpublish và public/private media khi máy local không chạy worker. Production đã qua bài này với ảnh và video 61 giây, gồm HLS và MP4 range; fixtures và session kiểm thử đã dọn. Không cần chạy lại worker local khi upload lần sau.
 3. Bảo trì bằng Cloud Scheduler `portfolio-media-reconcile`: mỗi 15 phút POST `/api/internal/reconcile` với Bearer WORKER_SECRET trong header. Endpoint chỉ dispatch khi có job đến hạn; dọn session/rate limit và phục hồi lease. Không đặt secret trong URL. Scheduler có biểu phí riêng; khi đổi WORKER_SECRET phải cập nhật cả runtime secrets, website và Scheduler header.
 4. Trigger Google lỗi không làm mất job DB đã ghi; sửa IAM/key rồi reconcile/dispatch lại. Retry sau OOM/timeout có thể bắt đầu khi lease 2 phút chưa hết, nên cần trigger phục hồi định kỳ. Không sửa READY/FAILED hàng loạt.
 5. Theo dõi executions và Artifact Registry/source staging/log storage. Cleanup image cần preview và giữ bản rollback.

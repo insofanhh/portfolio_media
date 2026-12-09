@@ -191,13 +191,13 @@ Nếu cần preview local bằng chính Workers runtime: copy `.dev.vars.example
 
 ## 9. Bật xử lý ảnh/video và publish
 
-Phương án hiện được chọn là [Google Cloud Run Jobs](cloud-run-jobs.md), thay Oracle theo yêu cầu chủ website. Giữ web/R2/TiDB; chỉ chuyển worker khi project, billing, job và dispatcher đã được kiểm tra. Worker local vẫn tiếp tục cho đến khi nghiệm thu. Bộ cài Oracle chỉ giữ làm tham khảo và chưa triển khai.
+Production dùng [Google Cloud Run Jobs](cloud-run-jobs.md) trong project `toigibando`, vùng `asia-southeast1`, Job `portfolio-media-worker`. Website tự gọi Job khi upload/publish/unpublish; Cloud Scheduler kiểm tra và phục hồi hàng đợi mỗi 15 phút. Web/R2/TiDB giữ nguyên. Bộ cài Oracle chỉ giữ làm tham khảo và chưa triển khai.
 
-Đã chuẩn bị phương án Cloudflare Containers chạy riêng tại [cloudflare-media-worker.md](cloudflare-media-worker.md). Theo lựa chọn của chủ website, bản này giữ tắt và chưa triển khai dịch vụ trả phí. Worker local dưới đây tiếp tục là phương án đang dùng.
+Phương án [Cloudflare Containers](cloudflare-media-worker.md) giữ tắt và chưa triển khai. Worker local dưới đây chỉ dùng để phát triển hoặc rollback; không cần mở máy local để xử lý media production.
 
 Worker website không chạy FFmpeg. Mặc định `poll` nghĩa là tác vụ lưu trong TiDB và một tiến trình Node riêng lấy ra xử lý. Không có tiến trình này thì upload xong sẽ ở trạng thái chờ và publish cũng chờ.
 
-Cách bắt đầu đơn giản: chạy trên máy hiện tại, có FFmpeg/FFprobe trong PATH:
+Cách chạy local khi phát triển hoặc sau khi đã tắt remote dispatch và chờ remote executions kết thúc; cần FFmpeg/FFprobe trong PATH:
 
 ```powershell
 ffmpeg -version
@@ -205,7 +205,7 @@ ffprobe -version
 npm run with-env -- .local/cloudflare.env worker
 ```
 
-Worker cũng chạy bảo trì session/rate-limit/upload hết hạn mỗi 5 phút trong lúc hoạt động; chế độ poll không cần cấu hình Cron riêng cho các việc này. Giữ terminal mở trong lúc upload/publish; máy phải có mạng và không sleep. Đây không phải dịch vụ luôn chạy. Khi muốn hoạt động liên tục, chạy container `Dockerfile.worker` trên máy chủ/container host và override command thành `npm run worker`; truyền env qua secret manager. Cloud Run Job vẫn là phương án nâng cao, không cần cho lần đầu; chỉ dùng chế độ cloud-run khi đã cấu hình dispatch đầy đủ.
+Worker local chạy bảo trì session/rate-limit/upload hết hạn mỗi 5 phút trong lúc hoạt động và cần terminal luôn mở. Production Cloud Run chạy theo từng đợt rồi thoát, có Scheduler riêng để phục hồi lease và retry. Git push tự deploy website; khi sửa mã worker cần build/deploy lại image theo `deploy/gcp/deploy-job.sh`.
 
 Admin hiện có trong TiDB tiếp tục dùng được. Nếu là DB mới, điền ADMIN_EMAIL/ADMIN_PASSWORD mạnh trong file local rồi chạy:
 
