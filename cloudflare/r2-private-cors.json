@@ -1,0 +1,18 @@
+[
+  {
+    "AllowedOrigins": [
+      "https://portfolio.anhha2k2.workers.dev",
+      "http://127.0.0.1:3001"
+    ],
+    "AllowedMethods": [
+      "PUT"
+    ],
+    "AllowedHeaders": [
+      "*"
+    ],
+    "ExposeHeaders": [
+      "ETag"
+    ],
+    "MaxAgeSeconds": 3600
+  }
+]

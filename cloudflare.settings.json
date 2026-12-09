@@ -1,7 +1,8 @@
 {
-  "accountId": "",
-  "appUrl": "https://anhhv-media-portfolio.REPLACE.workers.dev",
+  "accountId": "ec2cb190f9a22479ac61cd9b76ec7037",
+  "appUrl": "https://portfolio.anhha2k2.workers.dev",
   "privateBucket": "portfolio-media-private",
   "publicBucket": "portfolio-media-public",
-  "publicMediaUrl": "https://pub-REPLACE.r2.dev"
+  "publicMediaUrl": "https://pub-33a1f09e523e44b3a7602a5dfd33cb76.r2.dev",
+  "workerName": "portfolio"
 }

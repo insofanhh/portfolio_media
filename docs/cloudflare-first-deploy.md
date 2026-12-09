@@ -22,8 +22,8 @@ Từ màn hình Account home trong ảnh của bạn:
 
 1. Bấm **Compute** ở menu bên trái, mở **Workers & Pages**. Nếu không thấy, dùng Quick search gõ `Workers & Pages`.
 2. Bấm **Create application**, chọn **Start with Hello World** hoặc luồng tạo Worker tương đương; không chọn Pages.
-3. Đặt tên chính xác `anhhv-media-portfolio`, bấm **Deploy**. Đây mới là trang mẫu của Cloudflare.
-4. Nếu tài khoản chưa có Workers subdomain, đặt subdomain khi Cloudflare yêu cầu. Địa chỉ thu được có dạng `https://anhhv-media-portfolio.TEN-CUA-BAN.workers.dev`.
+3. Đặt tên chính xác `portfolio`, bấm **Deploy**. Đây mới là trang mẫu của Cloudflare.
+4. Nếu tài khoản chưa có Workers subdomain, đặt subdomain khi Cloudflare yêu cầu. Địa chỉ thu được có dạng `https://portfolio.TEN-CUA-BAN.workers.dev`.
 5. Sao chép URL HTTPS này. Mở thử, trang Hello World hiện ra là đúng. Mã portfolio sẽ thay trang mẫu ở bước 8.
 6. Lấy **Account ID** trong Account home/Account details hoặc Worker Overview. Account ID không phải Zone ID. Đó cũng là chuỗi ID tài khoản trong URL dashboard bạn đang mở.
 
@@ -43,7 +43,7 @@ Chưa cần đổi DNS hay mua domain. Workers Free có giới hạn CPU thấp;
 | portfolio-media-private | Bản gốc, draft, derivatives chưa xuất bản | Không |
 | portfolio-media-public | Chỉ derivatives của tác phẩm đã publish | Có |
 
-Không upload bản gốc vào bucket public. Bucket cache `anhhv-media-portfolio-response-store-cache-bodies` được cấu hình deploy tạo/dùng riêng; cũng giữ private, không bật public cho cache.
+Không upload bản gốc vào bucket public. Bucket cache `portfolio-response-store-cache-bodies` được cấu hình deploy tạo/dùng riêng; cũng giữ private, không bật public cho cache.
 
 **Địa chỉ media public:** mở `portfolio-media-public → Settings`. Nếu đã có domain riêng, dùng **Custom Domains → Add** với subdomain như `media.example.com`; đợi Active và lấy `https://media.example.com`. Domain phải nằm trong cùng tài khoản Cloudflare. Không tự dùng một domain công ty trong ảnh nếu nó không dành cho portfolio.
 
@@ -64,7 +64,7 @@ Mở `portfolio-media-private → Settings → CORS Policy → Add/Edit`, tab JS
 ```json
 [
   {
-    "AllowedOrigins": ["https://anhhv-media-portfolio.TEN-CUA-BAN.workers.dev", "http://127.0.0.1:3001"],
+    "AllowedOrigins": ["https://portfolio.TEN-CUA-BAN.workers.dev", "http://127.0.0.1:3001"],
     "AllowedMethods": ["PUT"],
     "AllowedHeaders": ["*"],
     "ExposeHeaders": ["ETag"],
@@ -73,6 +73,8 @@ Mở `portfolio-media-private → Settings → CORS Policy → Add/Edit`, tab JS
 ]
 ```
 
+Với URL website hiện tại, có thể copy trực tiếp file `cloudflare/r2-private-cors.json` cho bucket private và `cloudflare/r2-public-cors.json` cho bucket public.
+
 Save. CORS không làm bucket private thành public: trình duyệt vẫn cần URL ký tạm thời do API admin cấp.
 
 Đặt CORS cho `portfolio-media-public` để HLS.js đọc playlist/segments và tua video:
@@ -80,7 +82,7 @@ Save. CORS không làm bucket private thành public: trình duyệt vẫn cần 
 ```json
 [
   {
-    "AllowedOrigins": ["https://anhhv-media-portfolio.TEN-CUA-BAN.workers.dev", "http://127.0.0.1:3001"],
+    "AllowedOrigins": ["https://portfolio.TEN-CUA-BAN.workers.dev", "http://127.0.0.1:3001"],
     "AllowedMethods": ["GET", "HEAD"],
     "AllowedHeaders": ["Range"],
     "ExposeHeaders": ["Content-Length", "Content-Range", "Accept-Ranges", "ETag"],
@@ -93,12 +95,13 @@ AllowedOrigins là URL website, không phải URL bucket. Không thêm dấu `/`
 
 ## 6. Điền cấu hình local và runtime
 
-Mở `cloudflare.settings.json` ở gốc dự án, điền **thông tin không bí mật**:
+Mở `cloudflare.settings.json` ở gốc dự án, điền **thông tin không bí mật**. Tài khoản hiện tại dùng Worker `portfolio` với URL `https://portfolio.anhha2k2.workers.dev`:
 
 ```json
 {
   "accountId": "ACCOUNT_ID_CUA_BAN",
-  "appUrl": "https://anhhv-media-portfolio.TEN-CUA-BAN.workers.dev",
+  "workerName": "portfolio",
+  "appUrl": "https://portfolio.TEN-CUA-BAN.workers.dev",
   "privateBucket": "portfolio-media-private",
   "publicBucket": "portfolio-media-public",
   "publicMediaUrl": "https://media.example.com"
@@ -122,7 +125,7 @@ Tạo WORKER_SECRET bằng lệnh sau rồi lưu kết quả vào file, không g
 node -e "console.log(require('crypto').randomBytes(32).toString('hex'))"
 ```
 
-Sau đó trên dashboard: **Compute → Workers & Pages → anhhv-media-portfolio → Settings → Variables and Secrets → Add**. Chọn loại **Secret** cho đúng bốn tên:
+Sau đó trên dashboard: **Compute → Workers & Pages → portfolio → Settings → Variables and Secrets → Add**. Chọn loại **Secret** cho đúng bốn tên:
 
 | Tên Secret | Giá trị |
 | --- | --- |
@@ -180,6 +183,8 @@ npm run deploy:cloudflare
 
 Lệnh login mở trình duyệt: tự đăng nhập đúng tài khoản Cloudflare trong ảnh và cho CLI quyền deploy khi bạn đã đọc nội dung yêu cầu. Sau đó quay lại terminal. Lệnh cuối đưa mã portfolio lên Worker đã tạo, cùng cache R2/Durable Object được cấu hình; kiểm tra tài khoản/gói/hạn mức trên dashboard.
 
+Nếu lần đầu deploy dừng vì cấu hình dashboard khác local, đọc diff trước. Cấu hình hiện giữ `previewUrls: false` và bật observability/logs; binding `ASSETS` cần được thêm để phục vụ website. Sau khi build production thành công và xác nhận diff chỉ gồm thay đổi mong muốn, có thể áp dụng bằng `npx cf deploy --prebuilt --force --mode production`. Không dùng `--force` mặc định cho những lần deploy sau; nó cũng có thể thay thế traffic split đang hoạt động. Trên máy này Node global còn thấp hơn yêu cầu, dùng `npx --yes --package=node@24.22.0 node node_modules/cf/bin/cf deploy --prebuilt --force --mode production` cho bước áp dụng lần đầu.
+
 Mở URL workers.dev từ bước 2. Thấy portfolio thay Hello World là deploy web đã thành công. Chưa chuyển data R2 thì ảnh cũ vẫn có thể dùng URL Blob trong snapshot; đó chưa phải cutover media hoàn tất.
 
 Nếu cần preview local bằng chính Workers runtime: copy `.dev.vars.example` sang `.dev.vars`, điền bốn secrets tương ứng, rồi chạy `npm run build:cloudflare:local` và `npm run preview:cloudflare`. Chế độ preview-local đặt APP_URL=http://127.0.0.1:3001 để kiểm thử đăng nhập đúng origin. Trước deploy thật luôn chạy lại `npm run build:cloudflare` (mode production). Không dùng output mode preview-local để deploy. Khi preview đã được chuẩn bị bởi Codex, file có thể đã tồn tại: điền lại key thật, không copy đè file đang có.
@@ -217,11 +222,29 @@ Commit bản cập nhật và push nhánh lên GitHub trước khi kết nối (
 | Thiết lập Builds | Giá trị |
 | --- | --- |
 | Root directory | Gốc repository `/` |
-| Node version | 24.22.0 hoặc bản 24 mới hơn; có thể đặt NODE_VERSION trong build variables |
-| Build command | `npm run build:cloudflare` |
-| Deploy command | `npm run deploy:cloudflare` |
+| Node version | `24.22.0`, khai báo trong `.node-version`; đặt thêm `NODE_VERSION=24.22.0` trong Build variables |
+| Production branch | `codex/cloudflare-deploy` |
+| Preview builds | Tắt; các nhánh khác chưa có tài nguyên staging riêng |
+| Build command | `npm run lint && npm run typecheck && npm test && npm run build:cloudflare` |
+| Deploy command | `npm run deploy:cloudflare -- --skip-build` |
 
 Không dùng deploy command mặc định `wrangler deploy` cho cấu hình vinext/cf này. Runtime secrets ở Worker Settings không giống Build secrets; build hiện không prerender dữ liệu TiDB nên không cần đẩy database password vào build. Nếu bật prerender về sau phải cấu hình riêng. Không cho preview branch dùng database production để thử thao tác ghi.
+
+`--skip-build` dùng output đã tạo bởi Build command, tránh build lần thứ hai. Mỗi lần push vào nhánh production, Cloudflare chạy lint, TypeScript và unit tests trước khi build/deploy. GitHub Actions vẫn kiểm tra integration riêng; Cloudflare Builds không đợi kết quả GitHub Actions.
+
+Sau khi kết nối và xác minh một lần push tự tạo deployment thành công, quy trình cập nhật hằng ngày:
+
+```powershell
+Set-Location C:\laragon\www\Portfolio_media
+git switch codex/cloudflare-deploy
+# Sửa code, xem lại diff rồi chọn các file cần commit.
+git diff
+git add <cac-file-da-sua>
+git commit -m "Mo ta thay doi"
+git push
+```
+
+Xem tiến trình ở Worker `portfolio` → Deployments/Builds; kiểm tra đúng commit SHA và trạng thái thành công trước khi xem website. Không cần chạy CLI deploy cho những lần cập nhật theo luồng Git. Nếu build lỗi, xem log, sửa code rồi commit/push lại; bản production trước đó vẫn phục vụ. Không commit `.env`, `.local/`, `.dev.vars` hoặc credentials. Không chạy seed/reset/migrate database trong build tự động của dự án này.
 
 Khi Cloudflare chạy đầy đủ và media không còn URL Blob, tắt Git auto-deploy của dự án Vercel cũ. Việc xóa deployment/store cũ là bước riêng sau backup và nghiệm thu, không nằm trong thay đổi mã nguồn này.
 

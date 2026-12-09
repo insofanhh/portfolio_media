@@ -3,15 +3,17 @@ import { createWorkersResponseStoreSelfContainedConfig } from "@vinext/cloudflar
 import settings from "./cloudflare.settings.json" with { type: "json" };
 
 const cache = await createWorkersResponseStoreSelfContainedConfig({
-  worker: "anhhv-media-portfolio",
-  bucket: "anhhv-media-portfolio-response-store-cache-bodies",
+  worker: settings.workerName,
+  bucket: `${settings.workerName}-response-store-cache-bodies`,
 });
 
 export default defineConfig(({ mode }) => ({
   ...(settings.accountId ? { accountId: settings.accountId } : {}),
   worker: defineWorker({
     ...cache,
-    name: "anhhv-media-portfolio",
+    name: settings.workerName,
+    previewUrls: false,
+    observability: { enabled: true, logs: { enabled: true } },
     entrypoint: "vinext/server/fetch-handler",
     compatibilityDate: "2026-12-09",
     assets: {
