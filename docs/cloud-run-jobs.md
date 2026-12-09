@@ -2,7 +2,7 @@
 
 Phương án được chọn thay Oracle. Upload website vẫn đi trực tiếp tới R2, web/admin ở Cloudflare, TiDB giữ nguyên. Job chạy khi có upload/xuất bản/gỡ xuất bản, lấy hàng đợi trong DB rồi thoát; không dùng dịch vụ poll 24/7 trên Cloud Run.
 
-**Hiện chỉ chuẩn bị code: chờ Project ID và phiên GCP được xác thực. Chưa tạo job/secret/quyền hoặc bật dispatch production.** `cloud-run.settings.json` giữ `enabled: false`; worker local tiếp tục phục vụ tới khi nghiệm thu remote.
+Đã provision và kiểm thử trong project **`toigibando`**, vùng **`asia-southeast1`**. Job `portfolio-media-worker` dùng runtime identity riêng và bốn secrets trong Secret Manager; website dùng dispatcher chỉ có quyền gọi Job. `cloud-run.settings.json` bật dispatch Cloud Run. Cloud Build đã build image; bài `--verify` đã qua TiDB, FFmpeg/FFprobe/Sharp, private R2 checksum, public R2 copy/HTTP và cleanup. Xem kết quả nghiệm thu trong `verification.md`.
 
 ## 1. Project và billing
 
@@ -85,7 +85,7 @@ Sau khi kiểm thử job và IAM thật thành công, điền projectId/region/j
 
 1. Execute job bằng Console hoặc gcloud run jobs execute, kiểm tra logs/config. Không seed/reset/migrate DB production.
 2. Chờ worker local xong job rồi Ctrl+C. Upload ảnh/video nhỏ từ website, kiểm tra job tự chạy, READY, publish/unpublish và public/private media khi máy local không chạy worker.
-3. Cần cấu hình bảo trì trước khi vận hành không giám sát: mỗi 15 phút POST `/api/internal/reconcile` với Bearer WORKER_SECRET qua Scheduler/bên điều phối đã xác thực. Endpoint chỉ dispatch khi có job đến hạn; dọn session/rate limit và phục hồi lease. Không đặt secret trong URL. Scheduler chưa được tạo tự động trong bản code này và có biểu phí riêng.
+3. Bảo trì bằng Cloud Scheduler `portfolio-media-reconcile`: mỗi 15 phút POST `/api/internal/reconcile` với Bearer WORKER_SECRET trong header. Endpoint chỉ dispatch khi có job đến hạn; dọn session/rate limit và phục hồi lease. Không đặt secret trong URL. Scheduler có biểu phí riêng; khi đổi WORKER_SECRET phải cập nhật cả runtime secrets, website và Scheduler header.
 4. Trigger Google lỗi không làm mất job DB đã ghi; sửa IAM/key rồi reconcile/dispatch lại. Retry sau OOM/timeout có thể bắt đầu khi lease 2 phút chưa hết, nên cần trigger phục hồi định kỳ. Không sửa READY/FAILED hàng loạt.
 5. Theo dõi executions và Artifact Registry/source staging/log storage. Cleanup image cần preview và giữ bản rollback.
 

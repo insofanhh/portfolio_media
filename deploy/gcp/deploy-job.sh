@@ -19,7 +19,9 @@ gcloud iam service-accounts describe "$runtime_account" --project="$project" >/d
 gcloud artifacts repositories describe "$repository" --location="$region" --project="$project" >/dev/null
 tag=$(git rev-parse HEAD)
 image="${region}-docker.pkg.dev/${project}/${repository}/worker:${tag}"
-gcloud builds submit --project="$project" --region="$region" --config=deploy/gcp/cloudbuild.yaml --substitutions="_IMAGE=${image}" .
+gcloud builds submit --project="$project" --region="$region" --config=deploy/gcp/cloudbuild.yaml --substitutions="_IMAGE=${image}" \
+  --service-account="projects/${project}/serviceAccounts/portfolio-media-builder@${project}.iam.gserviceaccount.com" \
+  --gcs-source-staging-dir="gs://${project}-portfolio-build-source/source" .
 # 1 task/parallelism applies to each execution, NOT a global concurrency limit.
 # Small bounded RAM-backed scratch volume fails writes cleanly rather than consuming all RAM.
 gcloud run jobs deploy "$job" --project="$project" --region="$region" \
