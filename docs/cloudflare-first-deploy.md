@@ -213,6 +213,8 @@ Luồng chờ thành công: upload → QUEUED → PROCESSING → READY → bấm
 
 ## 10. Gắn domain và tự deploy từ GitHub
 
+Kết nối Git của Worker `portfolio` đã được lưu ngày 09/12/2026: repository `insofanhh/portfolio_media`, production branch `codex/cloudflare-deploy`, preview builds tắt. Cloudflare Builds đã có build token riêng; bốn runtime secrets tiếp tục được quản lý trong Worker Settings. Không cần chạy lại bước Connect ở dưới nếu dashboard vẫn hiển thị kết nối này.
+
 Khi workers.dev hoạt động, mở Worker → Settings → Domains & Routes → Add → Custom Domain. Nhập domain/subdomain bạn muốn dùng và kiểm tra DNS Cloudflare chuẩn bị thêm. Không sửa các domain khác trong tài khoản. Chứng chỉ cần thời gian kích hoạt.
 
 Sau khi domain Active: đổi appUrl trong cloudflare.settings.json, APP_URL trong file Node worker, thêm origin mới vào CORS hai bucket, deploy lại và restart FFmpeg worker. APP_URL sai gây lỗi 403 khi đăng nhập/lưu/upload. Nếu đổi hostname media, chạy lại migration URL sau khi kiểm tra backup để cập nhật snapshot.
