@@ -13,6 +13,7 @@ design/*-qa*.html
 design/portfolio-qa*.html
 *.log
 /dist/
+cloudflare/media-worker/dist/
 .vinext/
 .cloudflare/
 .dev.vars*

@@ -3,6 +3,7 @@ import { db } from "../src/lib/db";
 import { appUrl, isR2 } from "../src/lib/env";
 import { projectInclude, projectView } from "../src/lib/projects";
 import { publicCopy, removeStored } from "../src/lib/storage";
+import { concurrentMap } from "../src/lib/concurrent-map";
 
 async function notifyCache() {
   try {
@@ -20,13 +21,11 @@ export async function publishProject(projectId: string, revision: number) {
   if (project.type === "VIDEO" && !main.some(m => m.media.mime.startsWith("video/"))) throw new Error("Dự án video cần ít nhất một video chính.");
   await db.project.update({ where: { id: projectId }, data: { publicationState: "PUBLISHING", publicationError: null } });
   const unique = [...new Map(project.media.map(row => [row.media.id, row.media])).values()];
-  for (const media of unique) {
-    for (const variant of media.variants) {
-      if (variant.kind === "MASTER" || variant.publicKey) continue;
-      const key = await publicCopy(variant.storageKey, `published/${media.id}/v${media.version}/${variant.name}`, variant.mime);
-      await db.mediaVariant.update({ where: { id: variant.id }, data: { publicKey: key } });
-    }
-  }
+  const copies = unique.flatMap(media => media.variants.filter(variant => variant.kind !== "MASTER" && !variant.publicKey).map(variant => ({ media, variant })));
+  await concurrentMap(copies, 3, async ({ media, variant }) => {
+    const key = await publicCopy(variant.storageKey, `published/${media.id}/v${media.version}/${variant.name}`, variant.mime);
+    await db.mediaVariant.update({ where: { id: variant.id }, data: { publicKey: key } });
+  });
   const ready = await db.project.findUniqueOrThrow({ where: { id: projectId }, include: projectInclude });
   const snapshot = projectView(ready, true);
   await db.$transaction(async tx => {

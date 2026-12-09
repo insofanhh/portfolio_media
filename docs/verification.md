@@ -2,6 +2,9 @@
 
 ## Chuyển mục tiêu deploy sang Cloudflare — 09/12/2026
 
+- Đã chuẩn bị worker Cloudflare Containers ở trạng thái tắt theo yêu cầu, chưa provision dịch vụ trả phí. Người dùng chọn chuyển worker sang Oracle Always Free; chưa có tài khoản/VM/SSH nên chỉ có code Ubuntu/systemd và hướng dẫn tại oracle-media-worker.md, chưa nghiệm thu remote.
+- Tối ưu upload browser tối đa 3 phần đồng thời/tệp, retry phần lỗi tạm thời, hủy và settle các request trước cleanup. Worker upload derivatives tối đa 2 tệp, publish server-side copy tối đa 3 tệp; giữ chất lượng encode. 16 tests qua (gồm concurrency/retry/cancel/failure cleanup), TypeScript và lint qua. Probe private R2 thật 16.8 MB/3 parts, có retry giả lập một phần, checksum và size khớp; đã xóa probe, không thay media portfolio. Worker FFmpeg giới hạn 2 threads đã encode/probe clip 360×640/2 giây thành công. Docker image/systemd Oracle chưa chạy vì máy này chưa có Docker và chưa có VM.
+
 - Đã kết nối Workers Builds với GitHub `insofanhh/portfolio_media`, nhánh production `codex/cloudflare-deploy`, preview builds tắt. Push commit `38b0dde` đã tạo build từ `push_event`; build đầu phát hiện unit tests gián tiếp khởi tạo DB khi không có DATABASE_URL. Đã tách tính kích thước video, kiểm tra upload và HttpError khỏi module DB; 8 unit tests qua khi DATABASE_URL rỗng và không nạp file .env.
 - Đã xác minh luồng Git hoàn chỉnh: push commit `3a7c580` tự tạo build `7631412f-05a3-4205-b563-65f86558bafd`, chạy lint/TypeScript/8 tests/build và deploy thành công. Version `266d5306-3af0-40bb-a7c3-4320b24b6148` nhận 100% traffic. GitHub Actions của cùng commit cũng thành công. HTTP production sau deploy: homepage, /work, chi tiết dự án, CSS, login, API quản trị có session và logout đều 200; API chưa đăng nhập 401. Session kiểm thử đã logout. Secrets không được thêm vào build environment; không thay đổi DB schema/nội dung portfolio trong quá trình thiết lập Git Builds.
 

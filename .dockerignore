@@ -3,5 +3,10 @@ node_modules
 .local
 .git
 .env*
+.dev.vars*
+.cloudflare
+.vercel
+.vinext
+dist
 design
 test-results

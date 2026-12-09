@@ -10,11 +10,15 @@ import { db } from "../src/lib/db";
 import type { Prisma } from "@prisma/client";
 import { downloadFile, storeFile } from "../src/lib/storage";
 import { fittedVideo } from "../src/lib/media-dimensions";
+import { ffmpegThreadLimit } from "./ffmpeg-options";
+import { concurrentMap } from "../src/lib/concurrent-map";
 
 const execute = promisify(execFile);
 const ffmpeg = () => process.env.FFMPEG_PATH || "ffmpeg";
 export async function runFfmpeg(args: string[]) {
-  await execute(ffmpeg(), ["-nostdin", "-hide_banner", "-loglevel", "error", "-y", ...args], { windowsHide: true, timeout: 45 * 60 * 1000, maxBuffer: 2 * 1024 * 1024 });
+  const threads = ffmpegThreadLimit();
+  const output = args.at(-1)!;
+  await execute(ffmpeg(), ["-nostdin", "-hide_banner", "-loglevel", "error", "-y", "-threads", threads, "-filter_threads", threads, "-filter_complex_threads", threads, ...args.slice(0, -1), "-threads", threads, output], { windowsHide: true, timeout: 45 * 60 * 1000, maxBuffer: 2 * 1024 * 1024 });
 }
 interface ProbeStream { codec_type: string; codec_name?: string; width?: number; height?: number; color_transfer?: string; tags?: { rotate?: string }; side_data_list?: { rotation?: number }[] }
 export async function probeVideo(filename: string) {
@@ -59,6 +63,7 @@ export async function processMedia(mediaId: string, version: number, workDirecto
   await db.media.update({ where: { id: mediaId }, data: { status: "PROCESSING", error: null } });
   await mkdir(workDirectory, { recursive: true });
   const input = path.join(workDirectory, "source" + path.extname(media.originalName));
+  console.log(`[media] ${mediaId}: downloading source`);
   await downloadFile(media.sourceKey, input);
   const hash = createHash("sha256");
   for await (const chunk of createReadStream(input)) hash.update(chunk);
@@ -70,6 +75,7 @@ export async function processMedia(mediaId: string, version: number, workDirecto
     const largest = outputs[outputs.length - 1];
     width = largest.width!; height = largest.height!;
   } else {
+    console.log(`[media] ${mediaId}: encoding MP4`);
     const meta = await probeVideo(input);
     const dimensions = fittedVideo(meta.width, meta.height);
     width = dimensions.width; height = dimensions.height; duration = meta.duration;
@@ -87,6 +93,7 @@ export async function processMedia(mediaId: string, version: number, workDirecto
       if (!levels.length) levels.push(Math.min(meta.width, meta.height));
       let master = "#EXTM3U\n#EXT-X-VERSION:3\n";
       for (const level of levels) {
+        console.log(`[media] ${mediaId}: encoding HLS ${level}`);
         const size = fittedVideo(meta.width, meta.height, level);
         const levelDirectory = path.join(hlsDir, String(level));
         await mkdir(levelDirectory, { recursive: true });
@@ -100,12 +107,14 @@ export async function processMedia(mediaId: string, version: number, workDirecto
       }
     }
   }
-  const variants: Prisma.MediaVariantCreateManyInput[] = [];
-  for (const output of outputs) {
+  let uploaded = 0;
+  console.log(`[media] ${mediaId}: uploading ${outputs.length} processed files`);
+  const variants = await concurrentMap(outputs, 2, async (output): Promise<Prisma.MediaVariantCreateManyInput> => {
     const key = `processed/${media.id}/v${version}/${output.name}`;
     const storageKey = await storeFile(key, output.filename, output.mime);
-    variants.push({ mediaId, name: output.name, kind: output.kind, storageKey, mime: output.mime, bytes: BigInt((await stat(output.filename)).size), width: output.width, height: output.height });
-  }
+    console.log(`[media] ${mediaId}: uploaded ${++uploaded}/${outputs.length}`);
+    return { mediaId, name: output.name, kind: output.kind, storageKey, mime: output.mime, bytes: BigInt((await stat(output.filename)).size), width: output.width, height: output.height };
+  });
   await db.$transaction(async tx => {
     const current = await tx.media.findUniqueOrThrow({ where: { id: mediaId } });
     if (current.version !== version || current.status === "DELETING") throw new Error("Media version changed during processing.");

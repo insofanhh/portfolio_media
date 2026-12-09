@@ -11,7 +11,7 @@
     "build": "prisma generate && next build --webpack",
     "start": "next start --hostname 127.0.0.1",
     "lint": "eslint src worker scripts tests",
-    "typecheck": "tsc --noEmit -p tsconfig.cloudflare.json",
+    "typecheck": "tsc --noEmit -p tsconfig.cloudflare.json && tsc --noEmit -p cloudflare/media-worker/tsconfig.json",
     "test": "tsx --test tests/*.test.ts",
     "test:integration": "tsx scripts/smoke.ts",
     "db:generate": "prisma generate",
@@ -31,7 +31,9 @@
     "deploy:cloudflare": "vinext-cloudflare deploy",
     "with-env": "tsx scripts/with-env.ts",
     "media:migrate-r2": "tsx scripts/migrate-media-r2.ts",
-    "build:cloudflare:local": "prisma generate && vite build --mode preview-local"
+    "build:cloudflare:local": "prisma generate && vite build --mode preview-local",
+    "build:media:cloudflare": "tsx scripts/cloudflare-media.ts build",
+    "deploy:media:cloudflare": "tsx scripts/cloudflare-media.ts deploy"
   },
   "dependencies": {
     "@aws-sdk/client-s3": "^3.1187.0",
@@ -58,6 +60,7 @@
   },
   "devDependencies": {
     "@cloudflare/vite-plugin": "^2.0.1",
+    "@cloudflare/workers-types": "5.20261207.1",
     "@types/node": "^24.10.0",
     "@types/react": "^19.2.0",
     "@types/react-dom": "^19.2.0",

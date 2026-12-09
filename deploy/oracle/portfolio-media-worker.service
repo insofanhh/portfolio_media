@@ -1,0 +1,44 @@
+[Unit]
+Description=Portfolio media processor (FFmpeg and R2)
+Wants=network-online.target
+After=network-online.target
+StartLimitIntervalSec=0
+
+[Service]
+Type=simple
+User=portfolio
+Group=portfolio
+WorkingDirectory=/opt/portfolio-media/current
+EnvironmentFile=/etc/portfolio-media/worker.env
+Environment=NODE_ENV=production
+Environment=PATH=/usr/local/bin:/usr/bin:/bin
+Environment=FFMPEG_THREADS=2
+Environment=MALLOC_ARENA_MAX=2
+Environment=WORKER_TEMP_DIR=/var/cache/portfolio-media/jobs
+ExecStart=/usr/local/bin/node --import tsx worker/index.ts
+Restart=always
+RestartSec=10
+# SIGTERM asks Node to finish the current job. Kill the group only if the deadline expires.
+KillMode=mixed
+TimeoutStopSec=10800
+StateDirectory=portfolio-media
+CacheDirectory=portfolio-media
+UMask=0077
+NoNewPrivileges=true
+PrivateTmp=true
+ProtectSystem=strict
+ProtectHome=true
+ProtectKernelTunables=true
+ProtectKernelModules=true
+ProtectControlGroups=true
+RestrictSUIDSGID=true
+CapabilityBoundingSet=
+ReadWritePaths=/var/cache/portfolio-media /var/lib/portfolio-media
+MemoryMax=6G
+TasksMax=256
+StandardOutput=journal
+StandardError=journal
+SyslogIdentifier=portfolio-media-worker
+
+[Install]
+WantedBy=multi-user.target

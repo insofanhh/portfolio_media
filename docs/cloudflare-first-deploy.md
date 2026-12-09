@@ -191,6 +191,10 @@ Nếu cần preview local bằng chính Workers runtime: copy `.dev.vars.example
 
 ## 9. Bật xử lý ảnh/video và publish
 
+Phương án được chọn tiếp theo là [Oracle Always Free](oracle-media-worker.md): giữ web/R2/TiDB, chuyển tiến trình poll sang Ubuntu/systemd. Cần tạo VM và cung cấp SSH trước khi có thể kích hoạt; worker local vẫn tiếp tục cho đến khi nghiệm thu.
+
+Đã chuẩn bị phương án Cloudflare Containers chạy riêng tại [cloudflare-media-worker.md](cloudflare-media-worker.md). Theo lựa chọn của chủ website, bản này giữ tắt và chưa triển khai dịch vụ trả phí. Worker local dưới đây tiếp tục là phương án đang dùng.
+
 Worker website không chạy FFmpeg. Mặc định `poll` nghĩa là tác vụ lưu trong TiDB và một tiến trình Node riêng lấy ra xử lý. Không có tiến trình này thì upload xong sẽ ở trạng thái chờ và publish cũng chờ.
 
 Cách bắt đầu đơn giản: chạy trên máy hiện tại, có FFmpeg/FFprobe trong PATH:
