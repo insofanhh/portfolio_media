@@ -6,6 +6,7 @@ import { db } from "../src/lib/db";
 import { processMedia } from "./media";
 import { deleteMedia, publishProject, unpublishProject } from "./publication";
 import { reconcileJobs } from "../src/lib/reconcile";
+import { pendingRetryDelay } from "./drain-retry";
 
 let stopping = false;
 process.on("SIGINT", () => { stopping = true; });
@@ -59,7 +60,14 @@ async function main() {
         lastMaintenance = Date.now();
       }
       const worked = await drainOne();
-      if (!worked && once) break;
+      if (!worked && once) {
+        // Cloud Run must not exit between a transient error and its DB retry time.
+        const pending = await db.processingJob.findFirst({ where: { status: "PENDING" }, orderBy: { runAt: "asc" }, select: { runAt: true } });
+        const delay = pending ? pendingRetryDelay(pending.runAt) : null;
+        if (delay === null) break;
+        await new Promise(resolve => setTimeout(resolve, delay));
+        continue;
+      }
       if (!worked) await new Promise(resolve => setTimeout(resolve, 2000));
     } catch (error) {
       console.error("[worker]", error instanceof Error ? error.message : "Database unavailable");

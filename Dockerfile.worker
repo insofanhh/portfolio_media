@@ -1,4 +1,4 @@
-FROM node:24-bookworm-slim
+FROM node:24.22.0-bookworm-slim
 RUN apt-get update && apt-get install -y --no-install-recommends ffmpeg ca-certificates && rm -rf /var/lib/apt/lists/*
 WORKDIR /app
 COPY package.json package-lock.json ./
@@ -7,5 +7,6 @@ RUN npm ci
 COPY tsconfig.json ./
 COPY src/lib ./src/lib
 COPY worker ./worker
-ENV NODE_ENV=production
-CMD ["npm", "run", "worker:once"]
+ENV NODE_ENV=production FFMPEG_THREADS=2 MALLOC_ARENA_MAX=2
+USER node
+CMD ["node", "--import", "tsx", "worker/index.ts", "--once"]

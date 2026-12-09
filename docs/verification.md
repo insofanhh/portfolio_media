@@ -2,6 +2,8 @@
 
 ## Chuyển mục tiêu deploy sang Cloudflare — 09/12/2026
 
+- Chủ website chuyển lựa chọn worker từ Oracle sang Google Cloud Run Jobs vì đã có tài khoản billing. Chuẩn bị Dockerfile Node 24.22.0 chạy drain rồi thoát, Cloud Build/deploy script, secret files riêng, config bật/tắt và dispatcher Web Crypto RS256 thay google-auth-library. Config hiện enabled=false, chưa có Project ID/phiên GCP, chưa tạo tài nguyên hoặc đổi production khỏi poll. 19 tests/TypeScript/lint qua; tests kiểm tra chữ ký JWT bằng public key, endpoint Google cố định, target validation và thời gian chờ retry. Shell deploy guard đã được kiểm tra chặn khi chưa có opt-in. Chưa xác minh OAuth/IAM/Cloud Run thật.
+
 - Đã chuẩn bị worker Cloudflare Containers ở trạng thái tắt theo yêu cầu, chưa provision dịch vụ trả phí. Người dùng chọn chuyển worker sang Oracle Always Free; chưa có tài khoản/VM/SSH nên chỉ có code Ubuntu/systemd và hướng dẫn tại oracle-media-worker.md, chưa nghiệm thu remote.
 - Tối ưu upload browser tối đa 3 phần đồng thời/tệp, retry phần lỗi tạm thời, hủy và settle các request trước cleanup. Worker upload derivatives tối đa 2 tệp, publish server-side copy tối đa 3 tệp; giữ chất lượng encode. 16 tests qua (gồm concurrency/retry/cancel/failure cleanup), TypeScript và lint qua. Probe private R2 thật 16.8 MB/3 parts, có retry giả lập một phần, checksum và size khớp; đã xóa probe, không thay media portfolio. Worker FFmpeg giới hạn 2 threads đã encode/probe clip 360×640/2 giây thành công. Docker image/systemd Oracle chưa chạy vì máy này chưa có Docker và chưa có VM.
 

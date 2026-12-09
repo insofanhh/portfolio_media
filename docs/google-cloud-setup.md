@@ -1,6 +1,6 @@
 # Tạo Google Cloud project cho worker media
 
-Phương án nâng cao, không bắt buộc cho lần deploy Cloudflare đầu tiên. Website/admin chạy trên Cloudflare Workers; ảnh/video ở hai bucket R2. Mặc định dự án dùng MEDIA_WORKER_MODE=poll; xem cloudflare-first-deploy.md trước. Worker riêng chạy FFmpeg để tạo ảnh tối ưu, poster, MP4/HLS và xuất bản media. Upload mới chưa được bật khi worker chưa cấu hình.
+Phương án hiện được chọn thay Oracle. Hướng dẫn triển khai được cập nhật tại [cloud-run-jobs.md](cloud-run-jobs.md), gồm bộ build/deploy, runtime secrets, IAM và điều kiện bật dispatch. Website/admin chạy trên Cloudflare Workers; ảnh/video ở R2. Mặc định vẫn MEDIA_WORKER_MODE=poll cho đến khi Cloud Run được nghiệm thu; upload hiện hoạt động với worker local.
 
 ## Bước bạn cần thực hiện
 
@@ -20,7 +20,7 @@ gcloud services enable run.googleapis.com artifactregistry.googleapis.com cloudb
 
 - Build `Dockerfile.worker`, đẩy image vào Artifact Registry, tạo Cloud Run **Job** `portfolio-media-worker` tại `asia-southeast1`.
 - Worker dùng identity riêng để đọc đúng secrets của dự án: TiDB URL, R2 Account ID, Access Key ID, Secret Access Key, hai tên bucket và public media URL, APP_URL và WORKER_SECRET. Web dùng service account khác, chỉ có `roles/run.invoker` trên job để gọi `run.jobs.run`; không cần Owner/Editor. [Service identity](https://docs.cloud.google.com/run/docs/configuring/jobs/service-identity), [quyền thực thi job](https://docs.cloud.google.com/run/docs/execute/jobs).
-- Lưu `GOOGLE_CLOUD_PROJECT`, `GOOGLE_CLOUD_REGION`, `MEDIA_WORKER_JOB` và `GCP_SERVICE_ACCOUNT_JSON` vào `.local/cloudflare.env`; khai báo binding secret/text tương ứng trong cloudflare.config.ts rồi nhập secrets trên Cloudflare Worker Settings. Đổi MEDIA_WORKER_MODE từ poll sang cloud-run ở cả web và worker. JSON account là bí mật; không commit Git và không đưa lên public R2.
+- Website dùng `cloud-run.settings.json` để bật MEDIA_WORKER_MODE=cloud-run và tên project/region/job; nhập GCP_SERVICE_ACCOUNT_JSON ở Cloudflare Worker secrets. Runtime bên trong Cloud Run Job giữ MEDIA_WORKER_MODE=poll vì chỉ lấy hàng đợi, không tự dispatch. JSON account là bí mật; không commit Git và không đưa lên public R2.
 - Cấu hình scheduler gọi POST `/api/internal/reconcile` với bearer WORKER_SECRET; nghiệm thu upload ảnh/video, xử lý job và publish trước khi coi chức năng upload production đã sẵn sàng.
 
 Tham khảo [Create jobs](https://docs.cloud.google.com/run/docs/create-jobs). Không chạy FFmpeg trong request Cloudflare Worker.

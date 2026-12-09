@@ -191,7 +191,7 @@ Nếu cần preview local bằng chính Workers runtime: copy `.dev.vars.example
 
 ## 9. Bật xử lý ảnh/video và publish
 
-Phương án được chọn tiếp theo là [Oracle Always Free](oracle-media-worker.md): giữ web/R2/TiDB, chuyển tiến trình poll sang Ubuntu/systemd. Cần tạo VM và cung cấp SSH trước khi có thể kích hoạt; worker local vẫn tiếp tục cho đến khi nghiệm thu.
+Phương án hiện được chọn là [Google Cloud Run Jobs](cloud-run-jobs.md), thay Oracle theo yêu cầu chủ website. Giữ web/R2/TiDB; chỉ chuyển worker khi project, billing, job và dispatcher đã được kiểm tra. Worker local vẫn tiếp tục cho đến khi nghiệm thu. Bộ cài Oracle chỉ giữ làm tham khảo và chưa triển khai.
 
 Đã chuẩn bị phương án Cloudflare Containers chạy riêng tại [cloudflare-media-worker.md](cloudflare-media-worker.md). Theo lựa chọn của chủ website, bản này giữ tắt và chưa triển khai dịch vụ trả phí. Worker local dưới đây tiếp tục là phương án đang dùng.
 
