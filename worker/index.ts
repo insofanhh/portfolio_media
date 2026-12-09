@@ -77,4 +77,9 @@ async function main() {
   }
   await db.$disconnect();
 }
-if (!process.env.WORKER_LIBRARY_ONLY) main().catch(error => { console.error(error instanceof Error ? error.message : "Worker stopped"); process.exitCode = 1; });
+if (!process.env.WORKER_LIBRARY_ONLY) {
+  const action = process.argv.includes("--verify")
+    ? import("./verify-runtime").then(module => module.verifyWorkerRuntime()).finally(() => db.$disconnect())
+    : main();
+  action.catch(error => { console.error(error instanceof Error ? error.message : "Worker stopped"); process.exitCode = 1; });
+}

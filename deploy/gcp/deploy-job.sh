@@ -26,7 +26,6 @@ gcloud run jobs deploy "$job" --project="$project" --region="$region" \
   --image="$image" --service-account="$runtime_account" \
   --tasks=1 --parallelism=1 --cpu=2 --memory=8Gi --task-timeout=6h --max-retries=1 \
   --env-vars-file=.local/gcp-runtime.yaml \
-  --update-env-vars=WORKER_TEMP_DIR=/work/jobs \
   --set-secrets=DATABASE_URL=portfolio-database-url:latest,R2_ACCESS_KEY_ID=portfolio-r2-access-key:latest,R2_SECRET_ACCESS_KEY=portfolio-r2-secret-key:latest,WORKER_SECRET=portfolio-worker-secret:latest \
   --add-volume=name=media-work,type=in-memory,size-limit=4Gi \
   --add-volume-mount=volume=media-work,mount-path=/work

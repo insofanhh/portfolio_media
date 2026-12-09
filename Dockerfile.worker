@@ -9,4 +9,5 @@ COPY src/lib ./src/lib
 COPY worker ./worker
 ENV NODE_ENV=production FFMPEG_THREADS=2 MALLOC_ARENA_MAX=2
 USER node
-CMD ["node", "--import", "tsx", "worker/index.ts", "--once"]
+ENTRYPOINT ["node", "--import", "tsx", "worker/index.ts"]
+CMD ["--once"]
