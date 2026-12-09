@@ -12,7 +12,7 @@ export async function GET(request: Request) {
     const query = new URL(request.url).searchParams;
     const cursor = query.get("cursor");
     const search = (query.get("q") || "").trim().slice(0, 200);
-    const media = await db.media.findMany({ where: search ? { originalName: { contains: search } } : {}, take: 60, ...(cursor ? { cursor: { id: cursor }, skip: 1 } : {}), orderBy: { createdAt: "desc" }, include: { variants: true, projects: { include: { project: { select: { id: true, title: true } } } }, _count: { select: { publicReferences: true } } } });
+    const media = await db.media.findMany({ where: { ...(search ? { originalName: { contains: search } } : {}), NOT: { status: "DELETING", deleteAfter: { lte: new Date() } } }, take: 60, ...(cursor ? { cursor: { id: cursor }, skip: 1 } : {}), orderBy: { createdAt: "desc" }, include: { variants: true, projects: { include: { project: { select: { id: true, title: true } } } }, _count: { select: { publicReferences: true } } } });
     return NextResponse.json({ items: jsonSafe(media), nextCursor: media.length === 60 ? media[59].id : null });
   } catch (error) { return routeError(error); }
 }
@@ -31,6 +31,7 @@ export async function POST(request: Request) {
       await dispatchWorker();
     }
     if (action === "delete") {
+      if (media.status === "DELETING") throw new HttpError(409, "Media đã được yêu cầu xóa.");
       if (media._count.projects || media._count.publicReferences) throw new HttpError(409, "Gỡ media khỏi các dự án trước khi xóa.");
       if (["UPLOADING", "QUEUED", "PROCESSING"].includes(media.status)) throw new HttpError(409, "Chờ upload/xử lý hoàn tất trước khi xóa.");
       const deleteAfter = new Date(Date.now() + 7 * 24 * 60 * 60 * 1000);
@@ -41,6 +42,7 @@ export async function POST(request: Request) {
     }
     if (action === "restore") {
       if (media.status !== "DELETING") throw new HttpError(400, "Media chưa được đưa vào thùng rác.");
+      if (media.deleteAfter && media.deleteAfter <= new Date()) throw new HttpError(409, "Media đã được yêu cầu xóa vĩnh viễn và không thể khôi phục.");
       await db.media.update({ where: { id: mediaId }, data: { status: media.variants.length ? "READY" : "FAILED", deleteAfter: null } });
     }
     await db.auditLog.create({ data: { userId: user.id, action: `MEDIA_${action.toUpperCase()}`, targetId: mediaId } });

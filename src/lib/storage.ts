@@ -1,10 +1,10 @@
 import { createWriteStream } from "node:fs";
-import { mkdir, readFile, stat, unlink, copyFile } from "node:fs/promises";
+import { mkdir, readFile, stat, unlink, copyFile, readdir } from "node:fs/promises";
 import path from "node:path";
 import { Readable } from "node:stream";
 import { pipeline } from "node:stream/promises";
 import { isR2 } from "./env";
-import { r2Copy, r2Read, r2Remove, r2Size, r2StoreFile } from "./r2";
+import { r2AbortSourceUploads, r2Copy, r2Read, r2Remove, r2RemovePrefix, r2Size, r2StoreFile } from "./r2";
 
 export function storagePath(key: string) {
   const base = path.resolve(process.env.LOCAL_STORAGE_DIR || ".local/storage");
@@ -54,6 +54,40 @@ export async function publicCopy(key: string, publicPath: string, mime: string) 
 export async function removeStored(key: string, publicAccess = false) {
   if (isR2()) await r2Remove(key, publicAccess);
   else await unlink(storagePath(key)).catch(error => { if ((error as NodeJS.ErrnoException).code !== "ENOENT") throw error; });
+}
+export async function removeManagedStored(key: string, publicAccess = false) {
+  if (isR2() && /^https?:\/\//.test(key)) {
+    const base = process.env.R2_PUBLIC_BASE_URL?.replace(/\/$/, "") + "/";
+    if (!publicAccess || !key.startsWith(base)) {
+      console.warn("External legacy object is outside managed R2; only its portfolio reference is removed.");
+      return;
+    }
+  }
+  await removeStored(key, publicAccess);
+}
+export async function cancelSourceUpload(key: string) {
+  if (isR2() && !/^https?:\/\//.test(key)) await r2AbortSourceUploads(key);
+}
+export async function removeMediaFiles(mediaId: string) {
+  if (!/^[a-zA-Z0-9_-]+$/.test(mediaId)) throw new Error("Unsafe media ID for cleanup.");
+  if (isR2()) {
+    await r2RemovePrefix(`processed/${mediaId}/`);
+    await r2RemovePrefix(`published/${mediaId}/`, true);
+    return;
+  }
+  const root = storagePath(`processed/${mediaId}`);
+  async function walk(directory: string): Promise<void> {
+    let entries;
+    try { entries = await readdir(directory, { withFileTypes: true }); }
+    catch (error) { if ((error as NodeJS.ErrnoException).code === "ENOENT") return; throw error; }
+    for (const entry of entries) {
+      const filename = path.resolve(directory, entry.name);
+      if (!filename.startsWith(root + path.sep) || entry.isSymbolicLink()) throw new Error("Unsafe media cleanup path.");
+      if (entry.isDirectory()) await walk(filename);
+      else await unlink(filename);
+    }
+  }
+  await walk(root);
 }
 export async function sourceSize(key: string) {
   return isR2() ? await r2Size(key) : (await stat(storagePath(key))).size;

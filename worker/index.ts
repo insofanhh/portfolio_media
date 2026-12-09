@@ -4,9 +4,10 @@ import path from "node:path";
 import os from "node:os";
 import { db } from "../src/lib/db";
 import { processMedia } from "./media";
-import { deleteMedia, publishProject, unpublishProject } from "./publication";
+import { deleteMedia, deleteProjectMedia, publishProject, unpublishProject } from "./publication";
 import { reconcileJobs } from "../src/lib/reconcile";
 import { pendingRetryDelay } from "./drain-retry";
+import { JobDeferredError } from "./deferred-job";
 
 let stopping = false;
 process.on("SIGINT", () => { stopping = true; });
@@ -26,19 +27,31 @@ export async function drainOne() {
   try {
     if (job.type === "PROCESS_MEDIA" && job.mediaId) await processMedia(job.mediaId, job.revision, directory);
     if (job.type === "PUBLISH_PROJECT" && job.projectId) await publishProject(job.projectId, job.revision);
-    if (job.type === "UNPUBLISH_PROJECT" && job.projectId) {
-      const payload = job.payload as { mediaIds?: string[] } | null;
-      await unpublishProject(job.projectId, payload?.mediaIds || []);
+    if (job.type === "UNPUBLISH_PROJECT") {
+      const payload = job.payload as { action?: string; mediaIds?: string[]; waitForJobIds?: string[] } | null;
+      if (payload?.action === "DELETE_PROJECT_MEDIA") await deleteProjectMedia(payload.mediaIds || [], payload.waitForJobIds || []);
+      else if (job.projectId) await unpublishProject(job.projectId, payload?.mediaIds || []);
     }
     if (job.type === "DELETE_MEDIA" && job.mediaId) await deleteMedia(job.mediaId);
     await db.processingJob.update({ where: { id: job.id }, data: { status: "SUCCEEDED", finishedAt: new Date(), leaseUntil: null, error: null } });
     console.log(`[worker] ${job.type} completed (${job.id})`);
   } catch (error) {
+    if (error instanceof JobDeferredError) {
+      await db.processingJob.update({ where: { id: job.id }, data: { status: "PENDING", attempts: job.attempts, leaseUntil: null, runAt: new Date(Date.now() + 15_000), error: error.message } });
+      return true;
+    }
+    // A project can be deleted while this execution is copying/encoding its files.
+    const cancelled = job.projectId && !await db.project.count({ where: { id: job.projectId } })
+      || job.type === "PROCESS_MEDIA" && job.mediaId && !await db.media.count({ where: { id: job.mediaId, status: { not: "DELETING" } } });
+    if (cancelled) {
+      await db.processingJob.update({ where: { id: job.id }, data: { status: "SUCCEEDED", finishedAt: new Date(), leaseUntil: null, error: "Đã dừng vì dự án hoặc media đã bị xóa." } });
+      return true;
+    }
     const message = (error instanceof Error ? error.message : "Xử lý media thất bại.").slice(0, 1500);
     const exhausted = job.attempts + 1 >= job.maxAttempts;
     await db.processingJob.update({ where: { id: job.id }, data: { status: exhausted ? "FAILED" : "PENDING", leaseUntil: null, error: message, runAt: new Date(Date.now() + Math.min(120000, 10000 * 2 ** job.attempts)) } });
     if (job.mediaId && job.type === "PROCESS_MEDIA") await db.media.updateMany({ where: { id: job.mediaId, status: { not: "DELETING" } }, data: { status: exhausted ? "FAILED" : "QUEUED", error: message } });
-    if (job.projectId) await db.project.update({ where: { id: job.projectId }, data: { publicationState: exhausted ? "FAILED" : "QUEUED", publicationError: message } });
+    if (job.projectId) await db.project.updateMany({ where: { id: job.projectId }, data: { publicationState: exhausted ? "FAILED" : "QUEUED", publicationError: message } });
     console.error(`[worker] ${job.type} failed: ${message}`);
   } finally {
     clearInterval(beat);

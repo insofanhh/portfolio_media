@@ -1,9 +1,10 @@
 # Kiểm tra bản triển khai local — 24/11/2026
 
-## Xóa dự án từ danh sách quản trị — 10/12/2026
+## Xóa trực tiếp dự án và media — 10/12/2026
 
-- Thêm nút Xóa riêng cạnh từng dự án và hộp xác nhận có tên dự án, mặc định focus Hủy; Escape đóng và trả focus. Dự án đã xuất bản được hướng dẫn mở editor/gỡ xuất bản trước. Xóa vĩnh viễn bản nháp/lưu trữ chỉ gỡ bản ghi dự án và liên kết; media gốc/variants/tệp vẫn ở thư viện. API kiểm tra session/origin/revision, trạng thái publication, public references và active jobs trong transaction, khóa revision và ghi audit log.
-- Local MySQL integration qua: từ chối thiếu quyền/sai origin/revision cũ/dữ liệu không hợp lệ/id không tồn tại/dự án published hoặc active job; xóa draft và archived, giữ media dùng chung ở dự án khác và URL variant vẫn đọc được. 19 unit tests, lint, TypeScript và Cloudflare build qua. Browser local desktop/390px/320px: nút xóa tách khỏi link điều hướng, modal đúng tên/nội dung, Hủy/Escape không xóa, focus trở lại, không tràn ngang; màn 320px xếp nút dọc. Fixture đã dọn và session QA đã logout. Không xóa dự án thật trong production để kiểm thử.
+- Thay luồng phải gỡ xuất bản bằng một lần xác nhận Xóa dự án và media. Transaction khóa revision, lấy cả media draft lẫn public snapshot, hủy các job publication đang chờ, xóa project/public references, đánh dấu media riêng để xóa vĩnh viễn và ghi cleanup task bền vững. Revalidate public cache ngay; `after()` gọi dispatcher sau response, Scheduler phục hồi nếu dispatch lỗi. Không chờ Cloud Run khởi động để trả response. Media dùng ở dự án khác được giữ lại.
+- Worker đọc cleanup task, chờ các producer đang chạy dừng trước khi dọn; thời gian chờ không tiêu hao retry lỗi. Xóa original, variants, poster, MP4, HLS và outputs ghi dở chưa vào DB; hủy multipart nguồn còn mở. Upload/attach/processing không thể khôi phục media đã đánh dấu xóa. Media xóa vĩnh viễn bị ẩn ngay khỏi thư viện và không thể restore; nút xóa lẻ trong thư viện vẫn có thời gian khôi phục 7 ngày như cũ. Object của dịch vụ legacy bên ngoài R2 không thuộc quyền quản lý hiện tại: xóa tham chiếu portfolio, không gửi lệnh xóa sang dịch vụ ngoài; worker ghi log trường hợp này.
+- Local MySQL integration qua: auth/origin/revision/validation, xóa trực tiếp published/archived, invalidation trang public, ẩn thư viện/restore 409, media dùng chung, media chỉ còn trong public snapshot, hủy publication đang chờ, defer producer không tăng attempts, xóa nguồn/variants/HLS/output ghi dở sau producer kết thúc. 19 unit tests, lint, TypeScript và Cloudflare build qua. Không xóa dự án thật trong production để kiểm thử.
 
 ## Chuyển mục tiêu deploy sang Cloudflare — 09/12/2026
 

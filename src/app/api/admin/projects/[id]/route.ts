@@ -1,4 +1,5 @@
-import { NextResponse } from "next/server";
+import { after, NextResponse } from "next/server";
+import { revalidateTag } from "next/cache";
 import { z } from "zod";
 import { db } from "@/lib/db";
 import { currentUser } from "@/lib/auth";
@@ -6,6 +7,7 @@ import { adminMutation, HttpError, routeError } from "@/lib/http";
 import { projectSchema, mediaEditSchema } from "@/lib/validation";
 import { projectInclude } from "@/lib/projects";
 import { jsonSafe } from "@/lib/utils";
+import { dispatchWorker, workerConfigured } from "@/lib/worker-dispatch";
 
 type Context = { params: Promise<{ id: string }> };
 export async function DELETE(request: Request, { params }: Context) {
@@ -13,21 +15,36 @@ export async function DELETE(request: Request, { params }: Context) {
     const user = await adminMutation(request);
     const { id } = await params;
     const { revision } = z.object({ revision: z.number().int().nonnegative() }).parse(await request.json());
-    await db.$transaction(async tx => {
+    if (!workerConfigured()) throw new HttpError(503, "Chưa cấu hình dịch vụ dọn media.");
+    const job = await db.$transaction(async tx => {
       const project = await tx.project.findUnique({ where: { id } });
       if (!project) throw new HttpError(404, "Không tìm thấy dự án.");
-      if (project.status === "PUBLISHED") throw new HttpError(409, "Hãy gỡ xuất bản dự án trước khi xóa.");
-      // Lock the current revision before deleting; concurrent edits/publication must lose the race safely.
       const locked = await tx.project.updateMany({
-        where: { id, revision, status: { in: ["DRAFT", "ARCHIVED"] }, publicationState: { in: ["IDLE", "FAILED"] }, publicReferences: { none: {} }, jobs: { none: { status: { in: ["PENDING", "RUNNING"] } } } },
+        where: { id, revision },
         data: { revision: { increment: 1 } },
       });
-      if (!locked.count) throw new HttpError(409, "Dự án đã thay đổi hoặc đang xử lý xuất bản. Hãy tải lại danh sách và thử lại.");
-      // ProjectMedia links cascade; Media, variants and storage objects stay in the library.
+      if (!locked.count) throw new HttpError(409, "Dự án đã thay đổi. Hãy tải lại danh sách và thử lại.");
+      // Include assets removed from the draft but still referenced by the live snapshot.
+      const links = await tx.projectMedia.findMany({ where: { projectId: id }, select: { mediaId: true } });
+      const references = await tx.publicMediaReference.findMany({ where: { projectId: id }, select: { mediaId: true } });
+      const mediaIds = [...new Set([...links, ...references].map(row => row.mediaId))];
+      await tx.processingJob.updateMany({ where: { projectId: id, status: "PENDING" }, data: { status: "SUCCEEDED", finishedAt: new Date(), error: "Đã hủy vì dự án bị xóa." } });
+      const active = await tx.processingJob.findMany({ where: { projectId: id, status: "RUNNING" }, select: { id: true } });
       await tx.project.delete({ where: { id } });
+      const orphaned = await tx.media.findMany({ where: { id: { in: mediaIds }, projects: { none: {} }, publicReferences: { none: {} } }, select: { id: true } });
+      const orphanIds = orphaned.map(media => media.id);
+      const now = new Date();
+      await tx.media.updateMany({ where: { id: { in: orphanIds }, projects: { none: {} }, publicReferences: { none: {} } }, data: { status: "DELETING", deleteAfter: now, error: null } });
+      await tx.uploadSession.updateMany({ where: { mediaId: { in: orphanIds } }, data: { expiresAt: now } });
+      await tx.processingJob.updateMany({ where: { mediaId: { in: orphanIds }, status: "PENDING" }, data: { status: "SUCCEEDED", finishedAt: now, error: "Đã hủy vì media bị xóa cùng dự án." } });
+      const cleanup = await tx.processingJob.create({ data: { type: "UNPUBLISH_PROJECT", payload: { action: "DELETE_PROJECT_MEDIA", mediaIds, waitForJobIds: active.map(job => job.id) } } });
       await tx.auditLog.create({ data: { userId: user.id, action: "PROJECT_DELETE", targetId: id } });
+      return cleanup;
     });
-    return NextResponse.json({ ok: true });
+    revalidateTag("published-projects", { expire: 0 });
+    // The durable DB task exists before returning; dispatch failure is recovered by reconciliation.
+    after(async () => { try { await dispatchWorker(); } catch { console.warn("Media cleanup queued; dispatcher will be retried by reconciliation."); } });
+    return NextResponse.json({ ok: true, cleanupJobId: job.id });
   } catch (error) { return routeError(error); }
 }
 

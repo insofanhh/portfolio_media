@@ -24,9 +24,13 @@ export async function finishUpload(mediaId: string, sourceKey: string, size: num
     if (media.upload.completedAt) return false;
     if (media.upload.expiresAt < new Date() || size > Number(media.upload.maxBytes)) throw new HttpError(400, "Phiên upload đã hết hạn hoặc tệp vượt giới hạn.");
     if (size !== Number(media.bytes)) throw new HttpError(400, "Dung lượng tệp không khớp với phiên upload.");
+    const available = await tx.media.updateMany({ where: { id: mediaId, status: { not: "DELETING" }, upload: { completedAt: null } }, data: { sourceKey, status: "QUEUED" } });
+    if (!available.count) {
+      if ((await tx.uploadSession.findUnique({ where: { mediaId } }))?.completedAt) return false;
+      throw new HttpError(409, "Media đã bị xóa cùng dự án.");
+    }
     const completed = await tx.uploadSession.updateMany({ where: { id: media.upload.id, completedAt: null }, data: { completedAt: new Date() } });
     if (!completed.count) return false;
-    await tx.media.update({ where: { id: mediaId }, data: { sourceKey, status: "QUEUED" } });
     await tx.processingJob.create({ data: { type: "PROCESS_MEDIA", mediaId, revision: media.version } });
     return true;
   });

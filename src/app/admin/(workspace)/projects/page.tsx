@@ -16,7 +16,7 @@ export default async function AdminProjects() {
           <div className="project-table-status"><StatusBadge status={project.publicationState === "IDLE" ? project.status : project.publicationState} />{project.publishedRevision !== null && project.revision > project.publishedRevision && <small>Có bản nháp mới</small>}</div>
           <ArrowUpRight size={19} aria-hidden="true" />
         </Link>
-        <ProjectDelete id={project.id} title={project.title} revision={project.revision} status={project.status} publicationState={project.publicationState} />
+        <ProjectDelete id={project.id} title={project.title} revision={project.revision} />
       </div>)}
     </div>{!projects.length && <div className="admin-empty"><p>Chưa có dự án. Hãy tạo bản nháp đầu tiên.</p></div>}</section>
   </>;

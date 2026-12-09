@@ -67,6 +67,7 @@
 .project-delete-dialog h2{font-size:24px;font-weight:500;letter-spacing:-.6px}
 .project-delete-dialog p{font-size:12px;line-height:1.85;color:#715d7f;overflow-wrap:anywhere}
 .project-delete-dialog .project-delete-name{margin:13px 0 10px;font-size:15px;font-weight:500;color:#493451}
+.project-delete-dialog .project-delete-note{margin-top:10px;font-size:11px}
 .project-delete-dialog .form-error{margin-top:14px;color:#a34763}
 .project-delete-actions{display:flex;justify-content:flex-end;flex-wrap:wrap;gap:10px;margin-top:24px}
 .project-delete-actions .button{min-height:44px;font-size:11px;padding:10px 17px}

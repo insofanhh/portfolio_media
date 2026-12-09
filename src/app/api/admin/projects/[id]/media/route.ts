@@ -30,6 +30,8 @@ export async function POST(request: Request, { params }: { params: Promise<{ id:
     const media = await db.media.findUnique({ where: { id: data.mediaId } });
     if (!media || media.status !== "READY") throw new HttpError(400, "Chỉ thêm media đã xử lý xong.");
     await db.$transaction(async tx => {
+      const available = await tx.media.updateMany({ where: { id: data.mediaId, status: "READY" }, data: { status: "READY" } });
+      if (!available.count) throw new HttpError(409, "Media đã bị xóa hoặc không còn sẵn sàng.");
       await tx.projectMedia.create({ data: { projectId: id, ...data, sortOrder: await tx.projectMedia.count({ where: { projectId: id } }) } });
       await tx.project.update({ where: { id }, data: { revision: { increment: 1 } } });
     });

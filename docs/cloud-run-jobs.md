@@ -96,4 +96,10 @@ Sau khi kiểm thử job và IAM thật thành công, điền projectId/region/j
 
 Rollback: enabled=false rồi deploy website lại, chờ remote executions kết thúc trước khi chạy local poll. Không xóa secrets/bucket/DB để tắt dispatch. Git push hiện tự deploy web, chưa tự build/deploy image Cloud Run; cần pipeline riêng được cấu hình sau khi có project.
 
+### Xóa dự án và media
+
+Nút Xóa dự án và media tự gỡ dự án khỏi website và xóa bản ghi dự án ngay, không cần unpublish trước. Media không còn được dự án khác dùng bị ẩn khỏi thư viện ngay và dọn vĩnh viễn trong nền. Task dùng loại `UNPUBLISH_PROJECT` với payload `action: DELETE_PROJECT_MEDIA`, không cần thêm enum/migration. Task chờ producer đang chạy dừng rồi mới xóa tệp; defer không tăng số lần thất bại. Vì worker cũ không hiểu payload này, phải build/deploy image mới trước khi push bản web tương ứng. Khi cần rollback, giữ worker mới cho tới khi các cleanup tasks đã hoàn tất.
+
+Kiểm tra task qua Cloud Run logs và ProcessingJob `cleanupJobId` trả về từ API. Nếu R2 lỗi, worker thử lại; Scheduler phục hồi lease hết hạn. Không restore media đã xóa cùng dự án. URL legacy ngoài R2 chỉ được gỡ tham chiếu; credential hiện tại không có quyền xóa object của dịch vụ cũ.
+
 Nguồn: [Create jobs](https://docs.cloud.google.com/run/docs/create-jobs), [Execute/IAM](https://docs.cloud.google.com/run/docs/execute/jobs), [Cloud Build](https://docs.cloud.google.com/build/docs/building/build-containers), [memory](https://docs.cloud.google.com/run/docs/configuring/jobs/memory-limits), [scratch volume](https://docs.cloud.google.com/run/docs/configuring/jobs/in-memory-volume-mounts), [pricing](https://cloud.google.com/run/pricing).

@@ -6,7 +6,7 @@ import path from "node:path";
 import sharp from "sharp";
 import { db } from "../src/lib/db";
 import { appUrl } from "../src/lib/env";
-import { removeStored } from "../src/lib/storage";
+import { removeStored, sourceSize, storeFile } from "../src/lib/storage";
 import { runFfmpeg } from "../worker/media";
 import type { AdminProject } from "../src/lib/admin-types";
 
@@ -15,6 +15,8 @@ const marker = `qa-${randomBytes(5).toString("hex")}`;
 const mediaIds: string[] = [];
 const files: string[] = [];
 const resetRateKeys: string[] = [];
+const cleanupJobIds: string[] = [];
+const activeTestJobIds: string[] = [];
 let projectId = "";
 let sharedProjectId = "";
 let cookie = "";
@@ -68,9 +70,6 @@ async function main() {
   await expect(await call(`/api/admin/projects/${projectId}`, "PATCH", { ...draft, revision: 0 }), 200);
   await expect(await call(`/api/admin/projects/${projectId}`, "PATCH", { ...draft, title: "Stale edit", revision: 0 }), 409);
   await expect(await call(`/api/admin/projects/${projectId}`, "DELETE", { revision: 0 }), 409);
-  const activeJob = await db.processingJob.create({ data: { type: "PUBLISH_PROJECT", projectId, status: "RUNNING", leaseUntil: new Date(Date.now() + 300_000) } });
-  try { await expect(await call(`/api/admin/projects/${projectId}`, "DELETE", { revision: 1 }), 409); }
-  finally { await db.processingJob.delete({ where: { id: activeJob.id } }); }
   assert.equal((await call(`/work/${marker}`, "GET", undefined, false)).status, 404);
   console.log("PASS: create draft, reject stale writes, hide private project");
   await expect(await call("/api/admin/uploads", "POST", { name: "unsafe.html", mime: "text/html", size: 100 }), 400);
@@ -95,7 +94,6 @@ async function main() {
   await expect(await call(`/api/admin/projects/${projectId}/publish`, "POST"), 202);
   await waitFor(async () => { const data = await project(); return data.status === "PUBLISHED" && data.publicationState === "IDLE"; }, "Project did not publish.");
   assert.equal((await call(`/work/${marker}`, "GET", undefined, false)).status, 200);
-  await expect(await call(`/api/admin/projects/${projectId}`, "DELETE", { revision: (await project()).revision }), 409);
   assert.equal((await call(privateUrl, "GET", undefined, false)).status, 200);
   current = await project();
   await expect(await call(`/api/admin/projects/${projectId}`, "PATCH", { ...draft, coverMediaId: imageId, summary: "BẢN NHÁP CHƯA CÔNG BỐ 12345", revision: current.revision }), 200);
@@ -137,20 +135,52 @@ async function main() {
   console.log("PASS: archive/restore project, long-video HLS manifest and segments");
   sharedProjectId = (await expect(await call("/api/admin/projects", "POST", { ...draft, slug: `${marker}-shared`, title: "Shared media deletion fixture" }), 201)).id;
   for (const id of [projectId, sharedProjectId]) await expect(await call(`/api/admin/projects/${id}/media`, "POST", { mediaId: imageId, placement: "MAIN" }), 200);
+  await expect(await call(`/api/admin/projects/${projectId}/media`, "POST", { mediaId: videoId, placement: "BEHIND_THE_SCENES" }), 200);
   current = await project();
-  await expect(await call(`/api/admin/projects/${projectId}`, "DELETE", { revision: current.revision }), 200);
+  await expect(await call(`/api/admin/projects/${projectId}`, "PATCH", { ...draft, coverMediaId: imageId, revision: current.revision, mediaItems: current.media.map(row => ({ id: row.id, placement: row.placement, alt: "Cascade deletion fixture", caption: "QA", focalX: .5, focalY: .5 })) }), 200);
+  await expect(await call(`/api/admin/projects/${projectId}/publish`, "POST"), 202);
+  await waitFor(async () => (await project()).status === "PUBLISHED", "Deletion fixture did not publish.");
+  current = await project();
+  const removedVideo = current.media.find(row => row.mediaId === videoId)!;
+  const videoSource = removedVideo.media.sourceKey;
+  const videoKeys = removedVideo.media.variants.map(variant => variant.storageKey);
+  // The public snapshot still references a video removed from the editable draft.
+  await expect(await call(`/api/admin/projects/${projectId}/media`, "DELETE", { linkId: removedVideo.id }), 200);
+  const partialKey = `processed/${videoId}/v999/unregistered-output.mp4`;
+  await storeFile(partialKey, video, "video/mp4");
+  const activePublisher = await db.processingJob.create({ data: { type: "PUBLISH_PROJECT", projectId, status: "RUNNING", leaseUntil: new Date(Date.now() + 300_000) } });
+  const activeProducer = await db.processingJob.create({ data: { type: "PROCESS_MEDIA", mediaId: videoId, status: "RUNNING", leaseUntil: new Date(Date.now() + 300_000) } });
+  activeTestJobIds.push(activePublisher.id, activeProducer.id);
+  const pendingPublisher = await db.processingJob.create({ data: { type: "PUBLISH_PROJECT", projectId, runAt: new Date(Date.now() + 300_000) } });
+  current = await project();
+  const deletion = await expect(await call(`/api/admin/projects/${projectId}`, "DELETE", { revision: current.revision }), 200);
+  cleanupJobIds.push(deletion.cleanupJobId);
   assert.equal(await db.project.findUnique({ where: { id: projectId } }), null);
   assert.equal(await db.projectMedia.count({ where: { projectId } }), 0);
   assert.equal(await db.auditLog.count({ where: { action: "PROJECT_DELETE", targetId: projectId } }), 1);
   assert.equal(await db.projectMedia.count({ where: { projectId: sharedProjectId, mediaId: imageId } }), 1);
   assert.equal((await db.media.findUniqueOrThrow({ where: { id: imageId } })).status, "READY");
+  assert.equal((await db.processingJob.findUniqueOrThrow({ where: { id: pendingPublisher.id } })).status, "SUCCEEDED");
+  assert.equal((await db.media.findUniqueOrThrow({ where: { id: videoId } })).status, "DELETING");
+  assert.equal((await call(`/work/${marker}`, "GET", undefined, false)).status, 404);
+  const library = await expect(await call(`/api/admin/media?q=${marker}`), 200);
+  assert.ok(!library.items.some((media: { id: string }) => media.id === videoId));
+  await expect(await call("/api/admin/media", "POST", { mediaId: videoId, action: "restore" }), 409);
+  await waitFor(async () => (await db.processingJob.findUniqueOrThrow({ where: { id: deletion.cleanupJobId } })).error?.includes("Chờ") || false, "Cleanup did not defer for the active producer.");
+  assert.equal((await db.processingJob.findUniqueOrThrow({ where: { id: deletion.cleanupJobId } })).attempts, 0);
+  await db.processingJob.updateMany({ where: { id: { in: activeTestJobIds } }, data: { status: "SUCCEEDED", finishedAt: new Date(), leaseUntil: null } });
+  await waitFor(async () => (await db.processingJob.findUniqueOrThrow({ where: { id: deletion.cleanupJobId } })).status === "SUCCEEDED", "Cascade cleanup did not finish.");
+  assert.equal(await db.media.findUnique({ where: { id: videoId } }), null);
+  for (const key of [videoSource, ...videoKeys, partialKey]) await assert.rejects(sourceSize(key));
   await expect(await call(`/api/admin/projects/${projectId}`, "DELETE", { revision: current.revision }), 404);
-  await expect(await call(`/api/admin/projects/${sharedProjectId}/archive`, "POST", { archived: true, revision: 1 }), 200);
-  await expect(await call(`/api/admin/projects/${sharedProjectId}`, "DELETE", { revision: 2 }), 200);
-  assert.ok(await db.mediaVariant.count({ where: { mediaId: imageId } }));
   const imageVariant = await db.mediaVariant.findFirstOrThrow({ where: { mediaId: imageId, mime: "image/webp" } });
   assert.equal((await call(`/api/media/${imageId}/${imageVariant.name}`)).status, 200);
-  console.log("PASS: delete drafts/archived projects; preserve shared media, files and variants; reject published/busy/stale/unauthorized deletion");
+  await expect(await call(`/api/admin/projects/${sharedProjectId}/archive`, "POST", { archived: true, revision: 1 }), 200);
+  const sharedDeletion = await expect(await call(`/api/admin/projects/${sharedProjectId}`, "DELETE", { revision: 2 }), 200);
+  cleanupJobIds.push(sharedDeletion.cleanupJobId);
+  await waitFor(async () => !await db.media.count({ where: { id: imageId } }), "Last owning project's image was not deleted.");
+  assert.equal((await call(`/api/media/${imageId}/${imageVariant.name}`)).status, 404);
+  console.log("PASS: one-step deletion of published/archived projects; immediate cache/library removal; shared media protected; background files/HLS/partial outputs removed; producer wait does not exhaust retries");
   const contact = { name: "Local QA", email: `${marker}@example.invalid`, projectType: "PHOTO", brief: "Yêu cầu kiểm thử cục bộ, sẽ tự động dọn sau kiểm tra.", website: "" };
   await expect(await call("/api/contact", "POST", contact, false), 200);
   assert.equal(await db.inquiry.count({ where: { email: contact.email } }), 1);
@@ -167,6 +197,7 @@ async function main() {
   console.log("PASS: logout revokes the session. Integration workflow passed.");
 }
 async function cleanup() {
+  if (activeTestJobIds.length) await db.processingJob.deleteMany({ where: { id: { in: activeTestJobIds } } });
   if (projectId) {
     const row = await db.project.findUnique({ where: { id: projectId } });
     if (row && row.slug !== marker) throw new Error("Refusing to remove an unexpected QA project.");
@@ -189,6 +220,7 @@ async function cleanup() {
   }
   await db.inquiry.deleteMany({ where: { email: `${marker}@example.invalid` } });
   for (const filename of files) await unlink(filename).catch(() => {});
+  if (cleanupJobIds.length) await db.processingJob.deleteMany({ where: { id: { in: cleanupJobIds } } });
   if (resetRateKeys.length) await db.rateLimit.deleteMany({ where: { key: { in: resetRateKeys } } });
   await db.$disconnect();
 }

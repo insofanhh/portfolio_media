@@ -58,9 +58,10 @@ async function walk(directory: string): Promise<string[]> {
   return results;
 }
 export async function processMedia(mediaId: string, version: number, workDirectory: string) {
-  const media = await db.media.findUniqueOrThrow({ where: { id: mediaId } });
-  if (media.version !== version || media.status === "DELETING") return;
-  await db.media.update({ where: { id: mediaId }, data: { status: "PROCESSING", error: null } });
+  const media = await db.media.findUnique({ where: { id: mediaId } });
+  if (!media || media.version !== version || media.status === "DELETING") return;
+  const started = await db.media.updateMany({ where: { id: mediaId, version, status: { not: "DELETING" } }, data: { status: "PROCESSING", error: null } });
+  if (!started.count) return;
   await mkdir(workDirectory, { recursive: true });
   const input = path.join(workDirectory, "source" + path.extname(media.originalName));
   console.log(`[media] ${mediaId}: downloading source`);
@@ -116,10 +117,9 @@ export async function processMedia(mediaId: string, version: number, workDirecto
     return { mediaId, name: output.name, kind: output.kind, storageKey, mime: output.mime, bytes: BigInt((await stat(output.filename)).size), width: output.width, height: output.height };
   });
   await db.$transaction(async tx => {
-    const current = await tx.media.findUniqueOrThrow({ where: { id: mediaId } });
-    if (current.version !== version || current.status === "DELETING") throw new Error("Media version changed during processing.");
+    const current = await tx.media.updateMany({ where: { id: mediaId, version, status: { not: "DELETING" } }, data: { width, height, duration, checksum: hash.digest("hex"), status: "READY", error: null } });
+    if (!current.count) throw new Error("Media was deleted or changed during processing.");
     await tx.mediaVariant.deleteMany({ where: { mediaId } });
     await tx.mediaVariant.createMany({ data: variants });
-    await tx.media.update({ where: { id: mediaId }, data: { width, height, duration, checksum: hash.digest("hex"), status: "READY", error: null } });
   });
 }

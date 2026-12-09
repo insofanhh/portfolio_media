@@ -1,4 +1,4 @@
-import { S3Client, GetObjectCommand, HeadObjectCommand, CopyObjectCommand, DeleteObjectCommand } from "@aws-sdk/client-s3";
+import { S3Client, GetObjectCommand, HeadObjectCommand, CopyObjectCommand, DeleteObjectCommand, ListObjectsV2Command, DeleteObjectsCommand, ListMultipartUploadsCommand, AbortMultipartUploadCommand } from "@aws-sdk/client-s3";
 import { FetchHttpHandler } from "@smithy/fetch-http-handler";
 import { requiredEnv } from "./env";
 
@@ -29,6 +29,30 @@ export async function r2Size(key: string) {
 }
 export async function r2Remove(key: string, publicAccess = false) {
   await r2Client().send(new DeleteObjectCommand({ Bucket: r2Bucket(publicAccess), Key: r2ObjectKey(key, publicAccess) }));
+}
+export async function r2RemovePrefix(prefix: string, publicAccess = false) {
+  if (!/^(processed|published)\/[a-zA-Z0-9_-]+\/$/.test(prefix)) throw new Error("Unsafe media cleanup prefix.");
+  const client = r2Client(), Bucket = r2Bucket(publicAccess);
+  // Always list the first page again after deletion, avoiding cursors over a changing listing.
+  for (;;) {
+    const page = await client.send(new ListObjectsV2Command({ Bucket, Prefix: prefix, MaxKeys: 1000 }));
+    const Objects = (page.Contents || []).flatMap(item => item.Key ? [{ Key: item.Key }] : []);
+    if (!Objects.length) break;
+    const result = await client.send(new DeleteObjectsCommand({ Bucket, Delete: { Objects, Quiet: true } }));
+    if (result.Errors?.length) throw new Error("R2 did not remove all media files; cleanup will retry.");
+  }
+}
+export async function r2AbortSourceUploads(key: string) {
+  const client = r2Client(), Bucket = r2Bucket(), Key = r2ObjectKey(key);
+  for (;;) {
+    const page = await client.send(new ListMultipartUploadsCommand({ Bucket, Prefix: Key, MaxUploads: 1000 }));
+    const uploads = (page.Uploads || []).filter(upload => upload.Key === Key && upload.UploadId);
+    if (!uploads.length) break;
+    for (const upload of uploads) {
+      try { await client.send(new AbortMultipartUploadCommand({ Bucket, Key, UploadId: upload.UploadId! })); }
+      catch (error) { if ((error as { name?: string }).name !== "NoSuchUpload") throw error; }
+    }
+  }
 }
 export async function r2Copy(key: string, publicPath: string, mime: string) {
   const source = `${r2Bucket()}/${r2ObjectKey(key).split("/").map(encodeURIComponent).join("/")}`;

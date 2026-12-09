@@ -2,8 +2,9 @@ import { Prisma } from "@prisma/client";
 import { db } from "../src/lib/db";
 import { appUrl, isR2 } from "../src/lib/env";
 import { projectInclude, projectView } from "../src/lib/projects";
-import { publicCopy, removeStored } from "../src/lib/storage";
+import { cancelSourceUpload, publicCopy, removeManagedStored, removeMediaFiles, removeStored } from "../src/lib/storage";
 import { concurrentMap } from "../src/lib/concurrent-map";
+import { JobDeferredError } from "./deferred-job";
 
 async function notifyCache() {
   try {
@@ -58,10 +59,27 @@ export async function deleteMedia(mediaId: string) {
   if (!media || media.status !== "DELETING") return;
   if (!media.deleteAfter || media.deleteAfter > new Date()) throw new Error("Media vẫn trong thời gian khôi phục.");
   if (media._count.projects || media._count.publicReferences) throw new Error("Media vẫn đang được sử dụng.");
-  for (const variant of media.variants) {
-    if (variant.publicKey && isR2()) await removeStored(variant.publicKey, true);
-    await removeStored(variant.storageKey);
-  }
-  await removeStored(media.sourceKey);
+  if (await db.processingJob.count({ where: { mediaId, type: "PROCESS_MEDIA", status: "RUNNING" } })) throw new JobDeferredError("Chờ tác vụ xử lý media kết thúc trước khi dọn tệp.");
+  await cancelSourceUpload(media.sourceKey);
+  await concurrentMap(media.variants, 4, async variant => {
+    if (variant.publicKey && isR2()) await removeManagedStored(variant.publicKey, true);
+    await removeManagedStored(variant.storageKey);
+  });
+  // Also remove partially uploaded outputs which never reached MediaVariant after cancellation.
+  await removeMediaFiles(mediaId);
+  await removeManagedStored(media.sourceKey);
   await db.media.delete({ where: { id: mediaId } });
+}
+
+export async function deleteProjectMedia(mediaIds: string[], waitForJobIds: string[]) {
+  if (await db.processingJob.count({ where: { id: { in: waitForJobIds }, status: { in: ["PENDING", "RUNNING"] } } })) {
+    throw new JobDeferredError("Chờ tác vụ xuất bản đang chạy dừng trước khi dọn media.");
+  }
+  await concurrentMap(mediaIds, 2, async mediaId => {
+    const media = await db.media.findUnique({ where: { id: mediaId }, include: { _count: { select: { projects: true, publicReferences: true } } } });
+    if (!media) return; // A retry after partial cleanup is safe.
+    if (media._count.projects || media._count.publicReferences) return;
+    const changed = await db.media.updateMany({ where: { id: mediaId, projects: { none: {} }, publicReferences: { none: {} } }, data: { status: "DELETING", deleteAfter: new Date() } });
+    if (changed.count) await deleteMedia(mediaId);
+  });
 }

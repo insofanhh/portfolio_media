@@ -5,7 +5,7 @@ import { isR2 } from "@/lib/env";
 import { adminMutation, HttpError, routeError } from "@/lib/http";
 import { abortR2Upload, beginR2Upload, completeR2Upload, expectedPartBytes, signR2Part, uploadPartSize } from "@/lib/r2-upload";
 import { finishUpload } from "@/lib/uploads";
-import { sourceSize } from "@/lib/storage";
+import { removeStored, sourceSize } from "@/lib/storage";
 import { dispatchWorker } from "@/lib/worker-dispatch";
 
 const inputSchema = z.discriminatedUnion("action", [
@@ -21,10 +21,12 @@ export async function POST(request: Request) {
     const input = inputSchema.parse(await request.json());
     const session = await db.uploadSession.findUnique({ where: { id: input.sessionId }, include: { media: true } });
     if (!session || session.userId !== user.id) throw new HttpError(404, "Không tìm thấy phiên upload.");
+    if (input.action === "abort") { await abortR2Upload(session.path, input.uploadId); return NextResponse.json({ ok: true }); }
+    if (session.media.status === "DELETING") throw new HttpError(409, "Media đã bị xóa cùng dự án.");
     // A lost completion response can be retried without overwriting the immutable source.
     if (session.completedAt) {
       if (input.action === "begin") return NextResponse.json({ completed: true });
-      if (input.action === "complete" || input.action === "abort") return NextResponse.json({ ok: true });
+      if (input.action === "complete") return NextResponse.json({ ok: true });
     }
     if (session.completedAt || session.expiresAt < new Date()) throw new HttpError(400, "Phiên upload đã hoàn tất hoặc hết hạn. Hãy chọn tệp lại.");
     const key = session.path, size = Number(session.media.bytes);
@@ -34,13 +36,17 @@ export async function POST(request: Request) {
       try { bytes = expectedPartBytes(size, input.part); } catch { throw new HttpError(400, "Phần upload không hợp lệ."); }
       return NextResponse.json({ url: await signR2Part(key, input.uploadId, input.part, bytes) });
     }
-    if (input.action === "abort") { await abortR2Upload(key, input.uploadId); return NextResponse.json({ ok: true }); }
     try { await completeR2Upload(key, input.uploadId, size); }
     catch (error) {
       // S3 completion may succeed before a network timeout. HEAD makes retry idempotent.
       if (await sourceSize(key).catch(() => -1) !== size) throw error;
     }
-    await finishUpload(session.mediaId, key, await sourceSize(key));
+    try { await finishUpload(session.mediaId, key, await sourceSize(key)); }
+    catch (error) {
+      // Completion may have raced with project deletion after the multipart object was committed.
+      if (!await db.media.count({ where: { id: session.mediaId, status: { not: "DELETING" } } })) await removeStored(key);
+      throw error;
+    }
     await dispatchWorker();
     return NextResponse.json({ ok: true });
   } catch (error) { return routeError(error); }

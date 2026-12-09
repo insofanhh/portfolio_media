@@ -2,7 +2,6 @@
 
 import { useRef, useState } from "react";
 import { useRouter } from "next/navigation";
-import Link from "next/link";
 import { LoaderCircle, Trash2 } from "lucide-react";
 import { api } from "@/lib/client-api";
 
@@ -10,11 +9,9 @@ interface ProjectDeleteProps {
   id: string;
   title: string;
   revision: number;
-  status: string;
-  publicationState: string;
 }
 
-export function ProjectDelete({ id, title, revision, status, publicationState }: ProjectDeleteProps) {
+export function ProjectDelete({ id, title, revision }: ProjectDeleteProps) {
   const router = useRouter();
   const dialog = useRef<HTMLDialogElement>(null);
   const trigger = useRef<HTMLButtonElement>(null);
@@ -22,12 +19,9 @@ export function ProjectDelete({ id, title, revision, status, publicationState }:
   const [pending, setPending] = useState(false);
   const [error, setError] = useState("");
   const [deleted, setDeleted] = useState(false);
-  const blocked = ["QUEUED", "PUBLISHING"].includes(publicationState)
-    ? "Dự án đang xử lý xuất bản. Vui lòng chờ hoàn tất rồi thử lại."
-    : status === "PUBLISHED" ? "Hãy mở dự án và gỡ xuất bản trước khi xóa." : "";
 
   async function remove() {
-    if (submitting.current || blocked) return;
+    if (submitting.current) return;
     submitting.current = true;
     setPending(true); setError("");
     try {
@@ -48,11 +42,12 @@ export function ProjectDelete({ id, title, revision, status, publicationState }:
       <div className="project-delete-symbol"><Trash2 size={24} aria-hidden="true" /></div>
       <h2 id={`delete-title-${id}`}>Xóa dự án?</h2>
       <p className="project-delete-name">{title}</p>
-      <p id={`delete-description-${id}`}>{blocked || "Dự án và nội dung mô tả sẽ bị xóa vĩnh viễn. Ảnh và video vẫn được giữ trong Thư viện media để sử dụng lại."}</p>
+      <p id={`delete-description-${id}`}>Dự án sẽ được gỡ khỏi website ngay và xóa vĩnh viễn cùng ảnh, video đi kèm. Media đang dùng ở dự án khác sẽ được giữ lại.</p>
+      <p className="project-delete-note">Tệp được dọn tự động trong nền. Bạn không cần chờ hoặc gỡ xuất bản trước.</p>
       {error && <p className="form-error" role="alert">{error}</p>}
       <div className="project-delete-actions">
-        <button type="button" className="button button-light" autoFocus disabled={pending} onClick={() => dialog.current?.close()}>{blocked ? "Đóng" : "Hủy"}</button>
-        {blocked ? <Link className="button button-dark" href={`/admin/projects/${id}`}>Mở dự án</Link> : <button type="button" className="button project-delete-confirm" disabled={pending} onClick={() => void remove()}>{pending ? <LoaderCircle size={16} className="spin" aria-hidden="true" /> : <Trash2 size={16} aria-hidden="true" />}{pending ? "Đang xóa…" : "Xóa vĩnh viễn"}</button>}
+        <button type="button" className="button button-light" autoFocus disabled={pending} onClick={() => dialog.current?.close()}>Hủy</button>
+        <button type="button" className="button project-delete-confirm" disabled={pending} onClick={() => void remove()}>{pending ? <LoaderCircle size={16} className="spin" aria-hidden="true" /> : <Trash2 size={16} aria-hidden="true" />}{pending ? "Đang xóa…" : "Xóa dự án và media"}</button>
       </div>
     </dialog>
   </>;
