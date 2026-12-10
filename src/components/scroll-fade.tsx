@@ -6,6 +6,7 @@ import { useEffect } from "react";
 const targets = [
   ".site-shell .hero-copy", ".site-shell .hero-media",
   ".site-shell .section-heading", ".site-shell .film-slider", ".site-shell .photo-accordion",
+  ".site-shell .work-project-row",
   ".site-shell .backstage-feature", ".site-shell .backstage-stills > button", ".site-shell .backstage-copy",
   ".site-shell .about-section > div", ".site-shell .process-section > .eyebrow", ".site-shell .process-grid > div",
   ".site-shell .contact-section > *", ".site-shell .page-heading", ".site-shell .project-filters",

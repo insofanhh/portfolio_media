@@ -1,0 +1,19 @@
+.workPage:global(.work-page) { padding:36px 26px 30px; }
+.workPage .heading { margin-bottom:25px; }
+.workPage .heading h1 { font-size:clamp(33px,3.3vw,46px); line-height:1.25; letter-spacing:-1.6px; margin-top:11px; }
+.workPage .heading > p:last-child { margin-top:15px; max-width:630px; color:#70607c; font-size:13px; line-height:1.9; }
+.toolbar { display:flex; align-items:center; justify-content:space-between; flex-wrap:wrap; gap:14px; margin-bottom:21px; }
+.workPage .filters { margin:0; }
+.result { font-size:11px; color:#766480; line-height:1.8; margin:0; }
+.workPage .pagination { margin-top:28px; }
+@media (max-width:800px) {
+  .workPage:global(.work-page) { padding:30px 14px; }
+}
+@media (max-width:640px) {
+  .workPage:global(.work-page) { padding:28px 5px; }
+  .workPage .heading { padding:0 10px; margin-bottom:23px; }
+  .workPage .heading h1 { font-size:34px; letter-spacing:-1.2px; }
+  .workPage .heading > p:last-child { font-size:12px; }
+  .toolbar { margin-bottom:17px; padding:0 10px; gap:11px; }
+  .result { flex-basis:100%; }
+}
