@@ -74,6 +74,7 @@
 }
 .metadata { grid-area:metadata; display:flex; flex-direction:column; align-items:flex-start; gap:4px; min-width:0; margin:0; color:#766480; font-size:11px; line-height:1.8; overflow-wrap:anywhere; }
 .metadata dd { margin:0; }
+.clientLabel { position:absolute; width:1px; height:1px; padding:0; margin:-1px; overflow:hidden; clip-path:inset(50%); white-space:nowrap; }
 .client { color:#51415f; font-size:12px; font-weight:500; }
 .tags { color:#7a6589; }
 .cta { grid-area:cta; display:flex; align-items:center; justify-content:flex-end; gap:8px; color:#5b426c; font-size:11px; white-space:nowrap; }
@@ -112,6 +113,8 @@
   .client { font-size:11px; }
   .metadata > div + div:not(.tags)::before { content:"·"; margin-right:8px; }
   .metadata > div { display:flex; align-items:baseline; }
+  .metadata > .clientEntry { flex-wrap:wrap; column-gap:4px; }
+  .clientLabel { position:static; width:auto; height:auto; margin:0; overflow:visible; clip-path:none; color:#796887; }
   .tags { flex-basis:100%; }
   .summary { font-size:12px; }
   .cta {

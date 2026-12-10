@@ -47,7 +47,7 @@ export function WorkProjectList({ projects }: { projects: PublicProject[] }) {
               </div>
               {project.summary.trim() && <p className={styles.summary}>{project.summary}</p>}
               <dl className={styles.metadata}>
-                {project.client.trim() && <div><dt className="sr-only">Khách hàng</dt><dd className={styles.client}>{project.client}</dd></div>}
+                {project.client.trim() && <div className={styles.clientEntry}><dt className={styles.clientLabel}>Khách hàng:</dt><dd className={styles.client}>{project.client}</dd></div>}
                 {project.year > 0 && <div><dt className="sr-only">Năm</dt><dd>{project.year}</dd></div>}
                 {!!project.tags.length && <div className={styles.tags}><dt className="sr-only">Chủ đề</dt><dd>{project.tags.slice(0, 2).join(" / ")}</dd></div>}
               </dl>
