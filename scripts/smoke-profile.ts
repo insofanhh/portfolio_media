@@ -12,7 +12,7 @@ assert.ok(["127.0.0.1", "localhost"].includes(new URL(base).hostname));
 assert.equal(process.env.STORAGE_DRIVER, "local");
 const marker = `profile-qa-${randomUUID().slice(0, 8)}`;
 const filename = `.local/qa/${marker}.jpg`;
-let cookie = "", mediaId = "", projectId = "", cleanupJobId = "";
+let cookie = "", mediaId = "", projectId = "", cleanupJobId = "", invalidVideoId = "";
 const previous = await db.siteSettings.findUnique({ where: { id: "site" } });
 const initial = { ...defaultSettings, ...(previous?.data as Partial<Settings> || {}) };
 async function call(path: string, method = "GET", data?: unknown, auth = true) {
@@ -34,7 +34,8 @@ try {
   const upload = await fetch(new URL(`/api/admin/uploads/local/${mediaId}`, base), { method: "PUT", headers: { Origin: base, Cookie: cookie, "Content-Type": "image/jpeg" }, body: bytes }); await expect(upload, 200);
   await waitFor(async () => (await expect(await call(`/api/admin/media/${mediaId}`), 200)).status === "READY");
   await expect(await call("/api/admin/settings", "PUT", { ...initial, heroProjectId: "", profileMediaId: "missing-profile" }), 400);
-  const video = await db.media.findFirstOrThrow({ where: { status: "READY", mime: { startsWith: "video/" } } });
+  const video = await db.media.create({ data: { originalName: `${marker}-validation.mp4`, sourceKey: `tests/${marker}/validation.mp4`, mime: "video/mp4", status: "READY" } });
+  invalidVideoId = video.id;
   await expect(await call("/api/admin/settings", "PUT", { ...initial, heroProjectId: "", profileMediaId: video.id }), 400);
   const settings = { ...initial, heroProjectId: "", profileMediaId: mediaId, profileImageAlt: `Chân dung kiểm thử ${marker}` };
   const saved = await expect(await call("/api/admin/settings", "PUT", settings), 200);
@@ -66,6 +67,7 @@ try {
   }
   if (projectId) await db.project.deleteMany({ where: { id: projectId, slug: marker } });
   if (cleanupJobId) await db.processingJob.deleteMany({ where: { id: cleanupJobId } });
+  if (invalidVideoId) await db.media.deleteMany({ where: { id: invalidVideoId, originalName: `${marker}-validation.mp4` } });
   if (mediaId) {
     const media = await db.media.findUnique({ where: { id: mediaId }, include: { variants: true, _count: { select: { projects: true, publicReferences: true } } } });
     if (media && !media._count.projects && !media._count.publicReferences) {
