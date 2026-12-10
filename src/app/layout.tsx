@@ -8,7 +8,9 @@ import "./liquid-glass.css";
 import "./hero-slider.css";
 import "./film-slider.css";
 import "./photo-accordion.css";
+import "./scroll-fade.css";
 import { LiquidGlassLighting } from "@/components/liquid-glass-lighting";
+import { ScrollFade } from "@/components/scroll-fade";
 import { appUrl } from "@/lib/env";
 
 export const metadata: Metadata = {
@@ -19,5 +21,5 @@ export const metadata: Metadata = {
   twitter: { card: "summary_large_image" },
 };
 export default function RootLayout({ children }: { children: React.ReactNode }) {
-  return <html lang="vi"><body><a className="skip-link" href="#main-content">Đến nội dung chính</a>{children}<LiquidGlassLighting /></body></html>;
+  return <html lang="vi" data-scroll-behavior="smooth"><body><a className="skip-link" href="#main-content">Đến nội dung chính</a>{children}<LiquidGlassLighting /><ScrollFade /></body></html>;
 }

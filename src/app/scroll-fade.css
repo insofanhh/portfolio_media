@@ -1,0 +1,26 @@
+/* Opacity only: preserve slider transforms, portrait rotation and glass lighting. */
+@media (prefers-reduced-motion: no-preference) {
+  [data-scroll-fade] {
+    transition: opacity 560ms cubic-bezier(.22, 1, .36, 1);
+  }
+
+  [data-scroll-fade][data-scroll-visible="false"] {
+    opacity: 0;
+    pointer-events: none;
+  }
+
+  /* Keyboard navigation and anchor targets must always be readable. */
+  [data-scroll-fade]:focus-within,
+  [data-scroll-fade]:target {
+    opacity: 1;
+    pointer-events: auto;
+    transition: none;
+  }
+}
+
+@media print {
+  [data-scroll-fade] {
+    opacity: 1 !important;
+    transition: none !important;
+  }
+}
