@@ -1,0 +1,21 @@
+.oneSideItem:global(.backstage-stills) { grid-template-rows:minmax(0,1fr); }
+.withoutSideItems:global(.backstage-home-grid) { grid-template-columns:1fr 1fr; }
+.withoutSideItems :global(.backstage-copy) { grid-column:auto; display:block; }
+.videoMark {
+  position:absolute;
+  top:50%;
+  left:50%;
+  transform:translate(-50%,-50%);
+  box-sizing:content-box;
+  padding:10px;
+  border:1px solid #ffffffa6;
+  border-radius:50%;
+  background:#30223875;
+  color:#fff;
+  pointer-events:none;
+}
+@media (max-width:620px) {
+  .withoutSideItems:global(.backstage-home-grid) { grid-template-columns:1fr; }
+  .withoutSideItems :global(.backstage-feature) { width:min(100%,340px); justify-self:center; }
+  .videoMark { width:16px; height:16px; padding:7px; }
+}
