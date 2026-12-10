@@ -59,6 +59,9 @@ export interface Settings {
   tiktok: string;
   youtube: string;
   heroProjectId: string;
+  profileMediaId: string;
+  profileImageAlt: string;
+  profileImage: PublicMedia | null;
 }
 export const defaultSettings: Settings = {
   name: "Tên của bạn",
@@ -73,4 +76,7 @@ export const defaultSettings: Settings = {
   tiktok: "",
   youtube: "",
   heroProjectId: "",
+  profileMediaId: "",
+  profileImageAlt: "",
+  profileImage: null,
 };

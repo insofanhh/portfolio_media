@@ -1,5 +1,11 @@
 # Kiểm tra bản triển khai local — 24/11/2026
 
+## Ảnh profile trong Thương hiệu & giới thiệu — 10/12/2026
+
+- Upload một ảnh JPG/PNG/WebP trong Cài đặt website, tối ưu bằng pipeline hiện có rồi xem trước. Lưu thay đổi tạo snapshot responsive và public copies của derivatives; About dùng ảnh profile độc lập với các dự án, alt riêng và placeholder khi chưa chọn ảnh. Original vẫn private. Không có migration DB.
+- Profile hiện tại được pin qua settings: xóa media lẻ bị chặn; unpublish/xóa dự án dùng chung không gỡ ảnh profile. Lock settings trước media trong các mutation để tuần tự hóa lưu ảnh và xóa asset. Gỡ/thay profile chỉ giải phóng pin, không tự xóa media cũ.
+- `npm run test:profile` qua trên local: upload/READY, reject id không tồn tại và video, public About/ảnh không cần session, bảo vệ pin qua unpublish/project deletion, gỡ profile rồi xóa media. Đã thêm vào CI sau integration hiện có. Browser local qua upload file picker, trạng thái xử lý, xem trước, lưu và ảnh responsive trên About; 390px không tràn ngang. Fixture đã dọn và cài đặt local được phục hồi. Không tự chọn ảnh thay người dùng trên production.
+
 ## Xóa trực tiếp dự án và media — 10/12/2026
 
 - Thay luồng phải gỡ xuất bản bằng một lần xác nhận Xóa dự án và media. Transaction khóa revision, lấy cả media draft lẫn public snapshot, hủy các job publication đang chờ, xóa project/public references, đánh dấu media riêng để xóa vĩnh viễn và ghi cleanup task bền vững. Revalidate public cache ngay; `after()` gọi dispatcher sau response, Scheduler phục hồi nếu dispatch lỗi. Không chờ Cloud Run khởi động để trả response. Media dùng ở dự án khác được giữ lại.

@@ -8,6 +8,7 @@ import { projectSchema, mediaEditSchema } from "@/lib/validation";
 import { projectInclude } from "@/lib/projects";
 import { jsonSafe } from "@/lib/utils";
 import { dispatchWorker, workerConfigured } from "@/lib/worker-dispatch";
+import { currentProfileMediaId } from "@/lib/profile-media";
 
 type Context = { params: Promise<{ id: string }> };
 export async function DELETE(request: Request, { params }: Context) {
@@ -32,7 +33,8 @@ export async function DELETE(request: Request, { params }: Context) {
       const active = await tx.processingJob.findMany({ where: { projectId: id, status: "RUNNING" }, select: { id: true } });
       await tx.project.delete({ where: { id } });
       const orphaned = await tx.media.findMany({ where: { id: { in: mediaIds }, projects: { none: {} }, publicReferences: { none: {} } }, select: { id: true } });
-      const orphanIds = orphaned.map(media => media.id);
+      const profileId = await currentProfileMediaId(tx);
+      const orphanIds = orphaned.map(media => media.id).filter(mediaId => mediaId !== profileId);
       const now = new Date();
       await tx.media.updateMany({ where: { id: { in: orphanIds }, projects: { none: {} }, publicReferences: { none: {} } }, data: { status: "DELETING", deleteAfter: now, error: null } });
       await tx.uploadSession.updateMany({ where: { mediaId: { in: orphanIds } }, data: { expiresAt: now } });

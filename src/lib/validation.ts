@@ -25,6 +25,7 @@ export const settingsSchema = z.object({
   instagram: z.union([z.url().regex(/^https:\/\//), z.literal("")]),
   tiktok: z.union([z.url().regex(/^https:\/\//), z.literal("")]),
   youtube: z.union([z.url().regex(/^https:\/\//), z.literal("")]), heroProjectId: z.string().max(40),
+  profileMediaId: z.string().max(40).default(""), profileImageAlt: z.string().trim().max(300).default(""),
 });
 export const inquirySchema = z.object({
   name: z.string().trim().min(2).max(100), email: z.email().max(200),

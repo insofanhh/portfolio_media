@@ -7,6 +7,7 @@ import { isR2 } from "@/lib/env";
 import { r2Read } from "@/lib/r2";
 import { storagePath } from "@/lib/storage";
 import { parseRange } from "@/lib/range";
+import { currentProfileMediaId } from "@/lib/profile-media";
 
 export const runtime = "nodejs";
 type Context = { params: Promise<{ path: string[] }> };
@@ -15,7 +16,8 @@ async function serve(request: Request, context: Context, headOnly = false) {
   if (!mediaId || !parts.length || parts.some(p => p === ".." || p === ".")) return new Response(null, { status: 404 });
   const variant = await db.mediaVariant.findUnique({ where: { mediaId_name: { mediaId, name: parts.join("/") } }, include: { media: { include: { _count: { select: { publicReferences: true } } } } } });
   if (!variant || variant.media.status !== "READY" || variant.kind === "MASTER") return new Response(null, { status: 404 });
-  const published = variant.media._count.publicReferences > 0 && Boolean(variant.publicKey);
+  const published = variant.media._count.publicReferences > 0 && Boolean(variant.publicKey)
+    || mediaId === await currentProfileMediaId() && (isR2() ? Boolean(variant.publicKey) : true);
   if (!published && !await currentUser()) return new Response(null, { status: 404 });
   if (published && isR2()) return Response.redirect(variant.publicKey!, 307);
   const bytes = isR2() ? Number(variant.bytes) : (await stat(storagePath(variant.storageKey))).size;

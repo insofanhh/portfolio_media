@@ -5,6 +5,7 @@ import { projectInclude, projectView } from "../src/lib/projects";
 import { cancelSourceUpload, publicCopy, removeManagedStored, removeMediaFiles, removeStored } from "../src/lib/storage";
 import { concurrentMap } from "../src/lib/concurrent-map";
 import { JobDeferredError } from "./deferred-job";
+import { currentProfileMediaId } from "../src/lib/profile-media";
 
 async function notifyCache() {
   try {
@@ -44,19 +45,23 @@ export async function unpublishProject(projectId: string, mediaIds: string[]) {
   ]);
   await notifyCache();
   for (const mediaId of mediaIds) {
-    if (await db.publicMediaReference.count({ where: { mediaId } })) continue;
+    await db.$transaction(async tx => {
+    if (mediaId === await currentProfileMediaId(tx)) return;
+    if (await tx.publicMediaReference.count({ where: { mediaId } })) return;
     // Another project can be publishing the shared media concurrently.
-    if (await db.projectMedia.count({ where: { mediaId, project: { publicationState: { in: ["QUEUED", "PUBLISHING"] } } } })) continue;
-    const variants = await db.mediaVariant.findMany({ where: { mediaId, publicKey: { not: null } } });
+    if (await tx.projectMedia.count({ where: { mediaId, project: { publicationState: { in: ["QUEUED", "PUBLISHING"] } } } })) return;
+    const variants = await tx.mediaVariant.findMany({ where: { mediaId, publicKey: { not: null } } });
     for (const variant of variants) {
       if (isR2()) await removeStored(variant.publicKey!, true);
-      await db.mediaVariant.update({ where: { id: variant.id }, data: { publicKey: null } });
+      await tx.mediaVariant.update({ where: { id: variant.id }, data: { publicKey: null } });
     }
+    }, { timeout: 20_000 });
   }
 }
 export async function deleteMedia(mediaId: string) {
   const media = await db.media.findUnique({ where: { id: mediaId }, include: { variants: true, _count: { select: { projects: true, publicReferences: true } } } });
   if (!media || media.status !== "DELETING") return;
+  if (mediaId === await currentProfileMediaId()) throw new Error("Ảnh đang dùng làm profile. Hãy gỡ khỏi Cài đặt website trước khi xóa.");
   if (!media.deleteAfter || media.deleteAfter > new Date()) throw new Error("Media vẫn trong thời gian khôi phục.");
   if (media._count.projects || media._count.publicReferences) throw new Error("Media vẫn đang được sử dụng.");
   if (await db.processingJob.count({ where: { mediaId, type: "PROCESS_MEDIA", status: "RUNNING" } })) throw new JobDeferredError("Chờ tác vụ xử lý media kết thúc trước khi dọn tệp.");
@@ -76,6 +81,7 @@ export async function deleteProjectMedia(mediaIds: string[], waitForJobIds: stri
     throw new JobDeferredError("Chờ tác vụ xuất bản đang chạy dừng trước khi dọn media.");
   }
   await concurrentMap(mediaIds, 2, async mediaId => {
+    if (mediaId === await currentProfileMediaId()) return;
     const media = await db.media.findUnique({ where: { id: mediaId }, include: { _count: { select: { projects: true, publicReferences: true } } } });
     if (!media) return; // A retry after partial cleanup is safe.
     if (media._count.projects || media._count.publicReferences) return;

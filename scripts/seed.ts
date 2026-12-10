@@ -1,4 +1,5 @@
 import "dotenv/config";
+import type { Prisma } from "@prisma/client";
 import sharp from "sharp";
 import { mkdir, copyFile, stat } from "node:fs/promises";
 import path from "node:path";
@@ -86,7 +87,7 @@ async function main() {
       ] },
     } });
   }
-  await db.siteSettings.upsert({ where: { id: "site" }, create: { id: "site", data: { ...defaultSettings, heroProjectId: "demo-project-lueur" } }, update: {} });
+  await db.siteSettings.upsert({ where: { id: "site" }, create: { id: "site", data: { ...defaultSettings, heroProjectId: "demo-project-lueur" } as unknown as Prisma.InputJsonObject }, update: {} });
   process.env.WORKER_LIBRARY_ONLY = "1";
   const { drainOne } = await import("../worker/index");
   while (await drainOne()) { /* Process the genuine image/video pipeline for demo assets. */ }

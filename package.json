@@ -14,6 +14,7 @@
     "typecheck": "tsc --noEmit -p tsconfig.cloudflare.json && tsc --noEmit -p cloudflare/media-worker/tsconfig.json",
     "test": "tsx --test tests/*.test.ts",
     "test:integration": "tsx scripts/smoke.ts",
+    "test:profile": "tsx scripts/smoke-profile.ts",
     "db:generate": "prisma generate",
     "db:migrate": "prisma migrate deploy",
     "db:seed": "tsx scripts/seed.ts",

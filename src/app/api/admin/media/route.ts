@@ -5,6 +5,7 @@ import { currentUser } from "@/lib/auth";
 import { adminMutation, HttpError, routeError } from "@/lib/http";
 import { jsonSafe } from "@/lib/utils";
 import { dispatchWorker } from "@/lib/worker-dispatch";
+import { currentProfileMediaId } from "@/lib/profile-media";
 
 export async function GET(request: Request) {
   try {
@@ -31,14 +32,17 @@ export async function POST(request: Request) {
       await dispatchWorker();
     }
     if (action === "delete") {
+      if (mediaId === await currentProfileMediaId()) throw new HttpError(409, "Ảnh đang dùng làm profile trên trang Giới thiệu. Hãy thay hoặc gỡ ảnh trong Cài đặt website trước.");
       if (media.status === "DELETING") throw new HttpError(409, "Media đã được yêu cầu xóa.");
       if (media._count.projects || media._count.publicReferences) throw new HttpError(409, "Gỡ media khỏi các dự án trước khi xóa.");
       if (["UPLOADING", "QUEUED", "PROCESSING"].includes(media.status)) throw new HttpError(409, "Chờ upload/xử lý hoàn tất trước khi xóa.");
       const deleteAfter = new Date(Date.now() + 7 * 24 * 60 * 60 * 1000);
-      await db.$transaction([
-        db.media.update({ where: { id: mediaId }, data: { status: "DELETING", deleteAfter } }),
-        db.processingJob.create({ data: { mediaId, type: "DELETE_MEDIA", runAt: deleteAfter } }),
-      ]);
+      await db.$transaction(async tx => {
+        if (mediaId === await currentProfileMediaId(tx)) throw new HttpError(409, "Ảnh đang dùng làm profile. Hãy thay hoặc gỡ trong Cài đặt website trước.");
+        const changed = await tx.media.updateMany({ where: { id: mediaId, status: { in: ["READY", "FAILED"] }, projects: { none: {} }, publicReferences: { none: {} } }, data: { status: "DELETING", deleteAfter } });
+        if (!changed.count) throw new HttpError(409, "Media đã thay đổi hoặc đang được sử dụng. Hãy tải lại thư viện.");
+        await tx.processingJob.create({ data: { mediaId, type: "DELETE_MEDIA", runAt: deleteAfter } });
+      });
     }
     if (action === "restore") {
       if (media.status !== "DELETING") throw new HttpError(400, "Media chưa được đưa vào thùng rác.");
