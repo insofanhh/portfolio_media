@@ -13,9 +13,9 @@ export function SiteFooter({ settings }: { settings: Settings }) {
   return <footer className="site-footer">
     <span>© {new Date().getFullYear()} {settings.brand} · Photo & Film</span>
     <div>
-      {settings.instagram && <a className={styles.socialLink} href={settings.instagram} target="_blank" rel="noreferrer"><Instagram size={15} aria-hidden="true" focusable="false" /><span>Instagram ↗</span></a>}
-      {settings.tiktok && <a className={styles.socialLink} href={settings.tiktok} target="_blank" rel="noreferrer"><TikTokIcon /><span>TikTok ↗</span></a>}
-      {settings.youtube && <a className={styles.socialLink} href={settings.youtube} target="_blank" rel="noreferrer"><Youtube size={15} aria-hidden="true" focusable="false" /><span>YouTube ↗</span></a>}
+      {settings.instagram && <a className={styles.socialLink} href={settings.instagram} target="_blank" rel="noreferrer"><Instagram size={15} aria-hidden="true" focusable="false" /><span>Instagram</span></a>}
+      {settings.tiktok && <a className={styles.socialLink} href={settings.tiktok} target="_blank" rel="noreferrer"><TikTokIcon /><span>TikTok</span></a>}
+      {settings.youtube && <a className={styles.socialLink} href={settings.youtube} target="_blank" rel="noreferrer"><Youtube size={15} aria-hidden="true" focusable="false" /><span>YouTube</span></a>}
       <Link href="/privacy">Quyền riêng tư</Link>
     </div>
   </footer>;
