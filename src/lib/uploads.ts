@@ -6,7 +6,7 @@ import { HttpError } from "./http";
 import { validateUpload } from "./upload-validation";
 
 export { allowedMimes, validateUpload } from "./upload-validation";
-export async function reserveUpload(userId: string, name: string, mime: string, size: number) {
+export async function reserveUpload(userId: string, name: string, mime: string, size: number, backstage = false) {
   const maximum = validateUpload(mime, size);
   const total = await db.media.aggregate({ _sum: { bytes: true } });
   if (Number(total._sum.bytes || 0) + size > limits.storage) throw new HttpError(400, "Kho media đã đạt giới hạn dung lượng.");
@@ -14,6 +14,7 @@ export async function reserveUpload(userId: string, name: string, mime: string, 
   const key = `sources/${randomUUID()}/original${extension}`;
   return db.media.create({ data: {
     originalName: name.slice(0, 220), sourceKey: key, mime, bytes: BigInt(size),
+    ...(backstage ? { backstage: { create: { title: name.replace(/\.[^.]+$/, "").slice(0, 150) || "Hậu trường", alt: name.slice(0, 180) } } } : {}),
     upload: { create: { userId, path: key, maxBytes: BigInt(maximum), expiresAt: new Date(Date.now() + 60 * 60 * 1000) } },
   }, include: { upload: true } });
 }

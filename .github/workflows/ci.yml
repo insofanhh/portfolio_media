@@ -53,3 +53,4 @@ jobs:
           npm run test:integration
           npm run test:profile
           npm run test:skills
+          npm run test:backstage

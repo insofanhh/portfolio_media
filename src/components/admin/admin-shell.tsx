@@ -2,12 +2,13 @@
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import { useState } from "react";
-import { ArrowUpRight, FolderOpen, Images, LayoutDashboard, LogOut, Menu, MessageSquareText, Settings2, X } from "lucide-react";
+import { ArrowUpRight, Clapperboard, FolderOpen, Images, LayoutDashboard, LogOut, Menu, MessageSquareText, Settings2, X } from "lucide-react";
 import { api } from "@/lib/client-api";
 
 const navigation = [
   { href: "/admin", label: "Tổng quan", Icon: LayoutDashboard },
   { href: "/admin/projects", label: "Dự án", Icon: FolderOpen },
+  { href: "/admin/backstage", label: "Hậu trường", Icon: Clapperboard },
   { href: "/admin/media", label: "Thư viện media", Icon: Images },
   { href: "/admin/inquiries", label: "Yêu cầu liên hệ", Icon: MessageSquareText },
   { href: "/admin/settings", label: "Cài đặt website", Icon: Settings2 },

@@ -48,6 +48,12 @@ export interface PublicProject {
   main: PublicMedia[];
   backstage: PublicMedia[];
 }
+export interface BackstageItem {
+  media: PublicMedia;
+  title: string;
+  projects: { title: string; slug: string }[];
+  source: "project" | "standalone";
+}
 export interface Settings {
   name: string;
   brand: string;

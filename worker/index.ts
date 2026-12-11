@@ -4,7 +4,7 @@ import path from "node:path";
 import os from "node:os";
 import { db } from "../src/lib/db";
 import { processMedia } from "./media";
-import { deleteMedia, deleteProjectMedia, publishProject, unpublishProject } from "./publication";
+import { deleteMedia, deleteProjectMedia, publishBackstage, publishProject, unpublishProject } from "./publication";
 import { reconcileJobs } from "../src/lib/reconcile";
 import { pendingRetryDelay } from "./drain-retry";
 import { JobDeferredError } from "./deferred-job";
@@ -25,7 +25,12 @@ export async function drainOne() {
   await mkdir(tempRoot, { recursive: true });
   const directory = await mkdtemp(path.join(tempRoot, "job-"));
   try {
-    if (job.type === "PROCESS_MEDIA" && job.mediaId) await processMedia(job.mediaId, job.revision, directory);
+    if (job.type === "PROCESS_MEDIA" && job.mediaId) {
+      await processMedia(job.mediaId, job.revision, directory);
+      const entry = await db.backstageMedia.findUnique({ where: { mediaId: job.mediaId } });
+      if (entry?.visible) await db.processingJob.create({ data: { type: "PUBLISH_BACKSTAGE", mediaId: job.mediaId, revision: entry.revision } });
+    }
+    if (job.type === "PUBLISH_BACKSTAGE" && job.mediaId) await publishBackstage(job.mediaId, job.revision);
     if (job.type === "PUBLISH_PROJECT" && job.projectId) await publishProject(job.projectId, job.revision);
     if (job.type === "UNPUBLISH_PROJECT") {
       const payload = job.payload as { action?: string; mediaIds?: string[]; waitForJobIds?: string[] } | null;
@@ -51,6 +56,7 @@ export async function drainOne() {
     const exhausted = job.attempts + 1 >= job.maxAttempts;
     await db.processingJob.update({ where: { id: job.id }, data: { status: exhausted ? "FAILED" : "PENDING", leaseUntil: null, error: message, runAt: new Date(Date.now() + Math.min(120000, 10000 * 2 ** job.attempts)) } });
     if (job.mediaId && job.type === "PROCESS_MEDIA") await db.media.updateMany({ where: { id: job.mediaId, status: { not: "DELETING" } }, data: { status: exhausted ? "FAILED" : "QUEUED", error: message } });
+    if (job.mediaId && job.type === "PUBLISH_BACKSTAGE" && exhausted) await db.backstageMedia.updateMany({ where: { mediaId: job.mediaId, revision: job.revision }, data: { publicationError: message } });
     if (job.projectId) await db.project.updateMany({ where: { id: job.projectId }, data: { publicationState: exhausted ? "FAILED" : "QUEUED", publicationError: message } });
     console.error(`[worker] ${job.type} failed: ${message}`);
   } finally {

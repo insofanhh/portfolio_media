@@ -16,6 +16,7 @@
     "test:integration": "tsx scripts/smoke.ts",
     "test:profile": "tsx scripts/smoke-profile.ts",
     "test:skills": "tsx scripts/smoke-skills.ts",
+    "test:backstage": "tsx scripts/smoke-backstage.ts",
     "db:generate": "prisma generate",
     "db:migrate": "prisma migrate deploy",
     "db:seed": "tsx scripts/seed.ts",

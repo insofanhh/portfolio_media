@@ -32,11 +32,11 @@ export async function DELETE(request: Request, { params }: Context) {
       await tx.processingJob.updateMany({ where: { projectId: id, status: "PENDING" }, data: { status: "SUCCEEDED", finishedAt: new Date(), error: "Đã hủy vì dự án bị xóa." } });
       const active = await tx.processingJob.findMany({ where: { projectId: id, status: "RUNNING" }, select: { id: true } });
       await tx.project.delete({ where: { id } });
-      const orphaned = await tx.media.findMany({ where: { id: { in: mediaIds }, projects: { none: {} }, publicReferences: { none: {} } }, select: { id: true } });
+      const orphaned = await tx.media.findMany({ where: { id: { in: mediaIds }, projects: { none: {} }, publicReferences: { none: {} }, backstage: { is: null } }, select: { id: true } });
       const profileId = await currentProfileMediaId(tx);
       const orphanIds = orphaned.map(media => media.id).filter(mediaId => mediaId !== profileId);
       const now = new Date();
-      await tx.media.updateMany({ where: { id: { in: orphanIds }, projects: { none: {} }, publicReferences: { none: {} } }, data: { status: "DELETING", deleteAfter: now, error: null } });
+      await tx.media.updateMany({ where: { id: { in: orphanIds }, projects: { none: {} }, publicReferences: { none: {} }, backstage: { is: null } }, data: { status: "DELETING", deleteAfter: now, error: null } });
       await tx.uploadSession.updateMany({ where: { mediaId: { in: orphanIds } }, data: { expiresAt: now } });
       await tx.processingJob.updateMany({ where: { mediaId: { in: orphanIds }, status: "PENDING" }, data: { status: "SUCCEEDED", finishedAt: now, error: "Đã hủy vì media bị xóa cùng dự án." } });
       const cleanup = await tx.processingJob.create({ data: { type: "UNPUBLISH_PROJECT", payload: { action: "DELETE_PROJECT_MEDIA", mediaIds, waitForJobIds: active.map(job => job.id) } } });

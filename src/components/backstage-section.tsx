@@ -1,13 +1,14 @@
 "use client";
 import { useState } from "react";
+import Link from "next/link";
 import { ArrowUpRight, Play } from "lucide-react";
-import type { PublicMedia } from "@/lib/types";
+import type { BackstageItem } from "@/lib/types";
 import { selectBackstagePreview } from "@/lib/backstage-preview";
 import { MediaImage } from "./media-image";
 import { MediaModal } from "./media-modal";
 import styles from "./backstage-section.module.css";
 
-export function BackstageSection({ items }: { items: { media: PublicMedia; project: string }[] }) {
+export function BackstageSection({ items }: { items: BackstageItem[] }) {
   const [index, setIndex] = useState<number | null>(null);
   if (!items.length) return null;
   const { mainIndex, secondaryIndexes } = selectBackstagePreview(items);
@@ -26,7 +27,7 @@ export function BackstageSection({ items }: { items: { media: PublicMedia; proje
         {secondaryIndexes.map(itemIndex => {
           const media = items[itemIndex].media;
           const video = media.kind === "video";
-          return <button key={media.id} onClick={() => setIndex(itemIndex)} aria-label={`Xem ${video ? "video" : "ảnh"} hậu trường: ${media.caption || media.alt || items[itemIndex].project}`}>
+          return <button key={media.id} onClick={() => setIndex(itemIndex)} aria-label={`Xem ${video ? "video" : "ảnh"} hậu trường: ${media.caption || media.alt || items[itemIndex].title}`}>
             <MediaImage media={media} sizes="(max-width: 800px) 45vw, (max-width: 1328px) 32vw, 410px" />
             {video && <Play className={styles.videoMark} size={20} aria-hidden="true" />}
             <span>{media.caption || (video ? "Video hậu trường" : "Hậu trường")}<ArrowUpRight size={13} aria-hidden="true" /></span>
@@ -37,9 +38,9 @@ export function BackstageSection({ items }: { items: { media: PublicMedia; proje
         <p className="eyebrow">THE MAKING OF</p>
         <h3>Tác phẩm đẹp<br />{" "}bắt đầu từ<br />{" "}một quá trình.</h3>
         <p>Một góc nhìn gần hơn về cách tôi xây dựng ánh sáng, sắp đặt bối cảnh và làm việc cùng đội ngũ.</p>
-        <button className="button button-light" onClick={() => setIndex(mainIndex)}>Khám phá hậu trường <ArrowUpRight size={15} /></button>
+        <Link className="button button-light" href="/backstage">Khám phá hậu trường <ArrowUpRight size={15} /></Link>
       </div>
     </div>
-    <MediaModal items={items.map(item => item.media)} index={index} onChange={setIndex} onClose={() => setIndex(null)} projectTitle={index !== null ? items[index].project : "Hậu trường"} />
+    <MediaModal items={items.map(item => item.media)} index={index} onChange={setIndex} onClose={() => setIndex(null)} title={index !== null ? items[index]?.title : undefined} projectTitle={index !== null ? items[index]?.projects.map(project => project.title).join(" · ") || "Hậu trường độc lập" : "Hậu trường"} projectLinks={index !== null ? items[index]?.projects.map(project => ({ title: project.title, href: `/work/${project.slug}` })) : []} />
   </section>;
 }

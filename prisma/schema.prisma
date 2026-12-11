@@ -41,6 +41,7 @@ enum JobType {
   PUBLISH_PROJECT
   UNPUBLISH_PROJECT
   DELETE_MEDIA
+  PUBLISH_BACKSTAGE
 }
 enum JobStatus {
   PENDING
@@ -120,7 +121,26 @@ model Media {
   publicReferences PublicMediaReference[]
   jobs         ProcessingJob[]
   upload       UploadSession?
+  backstage    BackstageMedia?
   @@index([status, createdAt])
+}
+model BackstageMedia {
+  id                 String   @id @default(cuid())
+  mediaId            String   @unique
+  media              Media    @relation(fields: [mediaId], references: [id], onDelete: Restrict)
+  title              String   @default("")
+  alt                String   @default("")
+  caption            String   @default("") @db.Text
+  sortOrder          Int      @default(0)
+  visible            Boolean  @default(true)
+  revision           Int      @default(0)
+  publishedRevision  Int?
+  publicSnapshot     Json?
+  publicationError   String?  @db.Text
+  publishedAt        DateTime?
+  createdAt          DateTime @default(now())
+  updatedAt          DateTime @updatedAt
+  @@index([visible, sortOrder, createdAt])
 }
 model MediaVariant {
   id         String @id @default(cuid())

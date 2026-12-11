@@ -1,0 +1,12 @@
+.grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 24px; margin: 24px 0; }
+.card { min-width: 0; border: 1px solid #ece4f2; background: #ffffffb8; border-radius: 20px; overflow: clip; }
+.preview { display: grid; place-items: center; width: 100%; aspect-ratio: 4/3; position: relative; border: 0; background: #e9e1f1; padding: 0; color: #9377af; }
+.preview > img { width: 100%; height: 100%; object-fit: cover; }
+.preview > span { position: absolute; top: 12px; left: 12px; font-size: 9px; letter-spacing: .1em; border-radius: 20px; background: #fffdf4df; color: #625171; padding: 4px 10px; }
+.body { padding: 22px; }
+.state { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; margin-bottom: 18px; }
+.state > span:last-child { font-size: 11px; color: #84708f; }
+.fields { display: grid; gap: 16px; min-width: 0; margin: 0; padding: 0; border: 0; }
+.actions { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+@media (max-width: 1000px) { .grid { grid-template-columns: minmax(0, 1fr); } }
+@media (max-width: 480px) { .body { padding: 17px; } }

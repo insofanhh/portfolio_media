@@ -43,6 +43,14 @@ export const inquirySchema = z.object({
   projectType: z.enum(["PHOTO", "VIDEO", "MIXED", "OTHER"]),
   brief: z.string().trim().min(15).max(5000), website: z.string().max(200).optional(),
 });
+export const backstageSchema = z.object({
+  title: z.string().trim().min(1).max(150),
+  alt: z.string().trim().max(180),
+  caption: z.string().trim().max(1000),
+  sortOrder: z.number().int().min(0).max(10000),
+  visible: z.boolean(),
+  revision: z.number().int().nonnegative(),
+});
 export const mediaEditSchema = z.object({
   alt: z.string().max(500), caption: z.string().max(1000),
   focalX: z.coerce.number().min(0).max(1), focalY: z.coerce.number().min(0).max(1),

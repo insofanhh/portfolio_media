@@ -7,7 +7,7 @@ import type { Placement } from "@/lib/types";
 
 interface Reservation { mediaId: string; sessionId: string; path: string; driver: "local" | "r2" }
 interface UploadItem { id: string; file: File; percent: number; state: "waiting" | "uploading" | "done" | "error" | "cancelled"; error?: string; reservation?: Reservation }
-export function UploadPanel({ projectId, placement = "MAIN", onChange }: { projectId?: string; placement?: Placement; onChange?: () => void }) {
+export function UploadPanel({ projectId, placement = "MAIN", onChange, backstage = false }: { projectId?: string; placement?: Placement; onChange?: () => void; backstage?: boolean }) {
   const [items, setItems] = useState<UploadItem[]>([]);
   const [dragging, setDragging] = useState(false);
   const [target, setTarget] = useState<Placement>(placement);
@@ -16,7 +16,7 @@ export function UploadPanel({ projectId, placement = "MAIN", onChange }: { proje
   async function send(item: UploadItem) {
     update(item.id, { state: "uploading", percent: 0, error: undefined });
     try {
-      const reservation = item.reservation || await api<Reservation>("/api/admin/uploads", { method: "POST", body: JSON.stringify({ name: item.file.name, mime: item.file.type || (item.file.name.toLowerCase().endsWith(".mov") ? "video/quicktime" : "application/octet-stream"), size: item.file.size, projectId, placement: target }) });
+      const reservation = item.reservation || await api<Reservation>("/api/admin/uploads", { method: "POST", body: JSON.stringify({ name: item.file.name, mime: item.file.type || (item.file.name.toLowerCase().endsWith(".mov") ? "video/quicktime" : "application/octet-stream"), size: item.file.size, projectId, placement: target, backstage }) });
       item.reservation = reservation;
       update(item.id, { reservation });
       if (reservation.driver === "r2") {
