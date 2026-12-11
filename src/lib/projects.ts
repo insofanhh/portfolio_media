@@ -42,5 +42,5 @@ export async function publishedProject(slug: string) { return (await publishedPr
 export const siteSettings = unstable_cache(async (): Promise<Settings> => {
   const settings = await db.siteSettings.findUnique({ where: { id: "site" } });
   const data = settings?.data as Partial<Settings> | undefined;
-  return { ...defaultSettings, ...data, skills: normalizeSkills(data?.skills) };
+  return { ...defaultSettings, ...data, skills: normalizeSkills(data?.skills), equipment: normalizeSkills(data?.equipment, []), applications: normalizeSkills(data?.applications, []) };
 }, ["site-settings"], { tags: ["site-settings"], revalidate: 60 });

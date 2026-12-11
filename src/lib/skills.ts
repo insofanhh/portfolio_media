@@ -1,4 +1,4 @@
-export const skillIcons = ["camera", "clapperboard", "scissors", "lightbulb", "palette", "aperture", "monitor", "pen-tool"] as const;
+export const skillIcons = ["camera", "clapperboard", "scissors", "lightbulb", "palette", "aperture", "monitor", "pen-tool", "laptop", "smartphone", "mic", "headphones", "hard-drive"] as const;
 export type SkillIconName = typeof skillIcons[number];
 export interface Skill { id: string; icon: SkillIconName; title: string; description: string }
 export const maxSkills = 12;
@@ -10,8 +10,8 @@ export const defaultSkills: Skill[] = [
 ];
 
 // Older settings have no skills field. An intentionally empty array stays empty.
-export function normalizeSkills(value: unknown): Skill[] {
-  if (value === undefined) return defaultSkills.map(skill => ({ ...skill }));
+export function normalizeSkills(value: unknown, fallback: readonly Skill[] = defaultSkills): Skill[] {
+  if (value === undefined) return fallback.map(skill => ({ ...skill }));
   if (!Array.isArray(value)) return [];
   const seen = new Set<string>();
   return value.flatMap(item => {

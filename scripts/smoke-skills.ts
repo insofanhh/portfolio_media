@@ -20,8 +20,8 @@ async function call(path: string, method = "GET", data?: unknown) {
 async function expect(response: Response, status: number) {
   const text = await response.text(); assert.equal(response.status, status, text.slice(0, 300));
 }
-async function storedSkills() {
-  return ((await db.siteSettings.findUniqueOrThrow({ where: { id: "site" } })).data as { skills: unknown }).skills;
+async function storedList(field: "skills" | "equipment" | "applications" = "skills") {
+  return ((await db.siteSettings.findUniqueOrThrow({ where: { id: "site" } })).data as Record<string, unknown>)[field];
 }
 try {
   const login = await call("/api/auth/login", "POST", { email: process.env.ADMIN_EMAIL, password: process.env.ADMIN_PASSWORD });
@@ -32,29 +32,52 @@ try {
     { id: "qa-photo", title: `${marker} photo`, description: "Bố cục & ánh sáng", icon: "camera" },
     { id: "qa-edit", title: `${marker} editing`, description: "", icon: "scissors" },
   ];
-  const settings = { ...initial, heroProjectId: "", skills };
+  const equipment = [
+    { id: "qa-camera", title: `${marker} camera`, description: "Máy ảnh kiểm thử", icon: "camera" },
+    { id: "qa-mic", title: `${marker} microphone`, description: "", icon: "mic" },
+  ];
+  const applications = [{ id: "qa-app", title: `${marker} editor`, description: "Dựng & chỉnh màu", icon: "monitor" }];
+  const settings = { ...initial, heroProjectId: "", skills, equipment, applications };
   await expect(await call("/api/admin/settings", "PUT", settings), 200);
-  assert.deepEqual(await storedSkills(), skills);
+  for (const field of ["skills", "equipment", "applications"] as const) assert.deepEqual(await storedList(field), settings[field]);
   for (const path of ["/", "/about"]) {
     const html = await (await call(path)).text();
     assert.ok(html.includes('aria-label="Kỹ năng"'));
     assert.ok(html.includes(skills[0].title)); assert.ok(html.includes(skills[1].title));
     assert.ok(html.indexOf(skills[0].title) < html.indexOf(skills[1].title));
+    assert.ok(html.includes('aria-label="Thiết bị &amp; Ứng dụng"'));
+    assert.ok(html.includes(equipment[0].title)); assert.ok(html.includes(applications[0].title));
+    assert.ok(html.indexOf(skills[0].title) < html.indexOf(equipment[0].title));
   }
   for (const invalid of [[{ ...skills[0], icon: "invalid" }], [skills[0], skills[0]]]) {
     await expect(await call("/api/admin/settings", "PUT", { ...settings, skills: invalid }), 400);
-    assert.deepEqual(await storedSkills(), skills);
+    assert.deepEqual(await storedList(), skills);
   }
-  const { skills: omitted, ...legacy } = settings;
-  assert.ok(omitted.length);
+  for (const [field, invalid] of [["equipment", [{ ...equipment[0], icon: "invalid" }]], ["applications", [applications[0], applications[0]]]] as const) {
+    await expect(await call("/api/admin/settings", "PUT", { ...settings, [field]: invalid }), 400);
+    assert.deepEqual(await storedList(field), settings[field]);
+  }
+  const { skills: omitted, equipment: omittedEquipment, applications: omittedApplications, ...legacy } = settings;
+  assert.ok(omitted.length && omittedEquipment.length && omittedApplications.length);
   await expect(await call("/api/admin/settings", "PUT", legacy), 200);
-  assert.deepEqual(await storedSkills(), skills);
+  for (const field of ["skills", "equipment", "applications"] as const) assert.deepEqual(await storedList(field), settings[field]);
   const reordered = [...skills].reverse();
-  await expect(await call("/api/admin/settings", "PUT", { ...settings, skills: reordered }), 200);
-  assert.deepEqual(await storedSkills(), reordered);
-  await expect(await call("/api/admin/settings", "PUT", { ...settings, skills: [] }), 200);
-  for (const path of ["/", "/about"]) assert.ok(!(await (await call(path)).text()).includes('aria-label="Kỹ năng"'));
-  console.log("PASS: skills persist, render publicly in order, reject invalid data, survive legacy saves, reorder and hide when empty.");
+  await expect(await call("/api/admin/settings", "PUT", { ...settings, skills: reordered, equipment: [...equipment].reverse() }), 200);
+  assert.deepEqual(await storedList(), reordered);
+  assert.deepEqual(await storedList("equipment"), [...equipment].reverse());
+  await expect(await call("/api/admin/settings", "PUT", { ...settings, applications: [] }), 200);
+  for (const path of ["/", "/about"]) {
+    const html = await (await call(path)).text();
+    assert.ok(html.includes('aria-label="Thiết bị &amp; Ứng dụng"'));
+    assert.ok(!html.includes('aria-label="Ứng dụng"'));
+  }
+  await expect(await call("/api/admin/settings", "PUT", { ...settings, skills: [], equipment: [], applications: [] }), 200);
+  for (const path of ["/", "/about"]) {
+    const html = await (await call(path)).text();
+    assert.ok(!html.includes('aria-label="Kỹ năng"'));
+    assert.ok(!html.includes('aria-label="Thiết bị &amp; Ứng dụng"'));
+  }
+  console.log("PASS: skills/equipment/applications persist, render in order, reject invalid data, survive legacy saves and hide empty groups.");
 } finally {
   if (cookie) {
     await expect(await call("/api/admin/settings", "PUT", initial), 200);

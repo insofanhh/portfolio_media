@@ -6,7 +6,7 @@ export const skillsSchema = z.array(z.object({
   icon: z.enum(skillIcons),
   title: z.string().trim().min(1).max(80),
   description: z.string().trim().max(240).default(""),
-})).max(maxSkills).refine(skills => new Set(skills.map(skill => skill.id)).size === skills.length, "Kỹ năng bị trùng mã.");
+})).max(maxSkills).refine(skills => new Set(skills.map(skill => skill.id)).size === skills.length, "Danh sách bị trùng mã.");
 
 export const projectSchema = z.object({
   title: z.string().trim().min(2).max(150),
@@ -35,6 +35,8 @@ export const settingsSchema = z.object({
   youtube: z.union([z.url().regex(/^https:\/\//), z.literal("")]), heroProjectId: z.string().max(40),
   profileMediaId: z.string().max(40).default(""), profileImageAlt: z.string().trim().max(300).default(""),
   skills: skillsSchema.optional(),
+  equipment: skillsSchema.optional(),
+  applications: skillsSchema.optional(),
 });
 export const inquirySchema = z.object({
   name: z.string().trim().min(2).max(100), email: z.email().max(200),

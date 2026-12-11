@@ -55,6 +55,8 @@ export interface Settings {
   bio: string;
   about: string;
   skills: Skill[];
+  equipment: Skill[];
+  applications: Skill[];
   email: string;
   phone: string;
   location: string;
@@ -74,6 +76,8 @@ export const defaultSettings: Settings = {
   about: "Tôi đồng hành từ concept, sản xuất đến hậu kỳ, với sự chỉn chu trong từng chi tiết và một góc nhìn nhất quán cho thương hiệu.",
   email: "",
   skills: defaultSkills,
+  equipment: [],
+  applications: [],
   phone: "",
   location: "Việt Nam",
   instagram: "",

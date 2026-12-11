@@ -31,3 +31,16 @@ test("reading old JSON skips malformed skills while keeping valid order", () => 
   assert.deepEqual(normalizeSkills(input), [defaultSkills[2], defaultSkills[0]]);
   assert.deepEqual(normalizeSkills(null), []);
 });
+
+test("equipment and applications start empty and support tool icons without inventing tools", () => {
+  assert.deepEqual(defaultSettings.equipment, []);
+  assert.deepEqual(defaultSettings.applications, []);
+  assert.deepEqual(normalizeSkills(undefined, []), []);
+  const { equipment, applications, ...legacy } = defaultSettings;
+  assert.deepEqual([equipment, applications], [[], []]);
+  assert.equal(settingsSchema.parse(legacy).equipment, undefined);
+  assert.equal(settingsSchema.parse(legacy).applications, undefined);
+  const tool = { id: "tool-1", icon: "mic", title: "Micro QA", description: "" };
+  assert.deepEqual(settingsSchema.parse({ ...legacy, equipment: [tool], applications: [] }).equipment, [tool]);
+  assert.equal(settingsSchema.safeParse({ ...legacy, applications: [{ ...tool, icon: "invalid" }] }).success, false);
+});
