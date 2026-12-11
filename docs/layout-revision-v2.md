@@ -4,7 +4,7 @@ Ngày cập nhật: 24/11/2026. Phạm vi: phác thảo giao diện trước khi
 
 ## Các thay đổi theo yêu cầu
 
-1. **Giới thiệu đầu trang**: lời chào nhỏ, tên chủ portfolio lớn, chức danh Photographer & Filmmaker màu tím, mô tả 1–2 câu và hai CTA. Tên là dữ liệu chờ bổ sung. Không dùng slogan lớn ba dòng của V1.
+1. **Giới thiệu đầu trang**: lời chào nhỏ, tên chủ portfolio lớn, chức danh Photographer & Videographer màu tím, mô tả 1–2 câu và hai CTA. Tên là dữ liệu chờ bổ sung. Không dùng slogan lớn ba dòng của V1.
 2. **Background banner**: cùng nguồn với media spotlight bên phải. Ưu tiên poster blur tĩnh; khi có clip phù hợp và người dùng không bật reduced motion/data saver, có thể dùng video nền muted, playsinline, blur. Lớp phủ sáng dưới chữ giữ khả năng đọc. Không tải hai bản video lớn chỉ để làm nền.
 3. **Dự án video dọc**: poster/player giữ tỉ lệ nguồn, mặc định 9:16. Desktop ba card dọc một hàng; mobile dự án đầu nổi bật, hai dự án sau thành cặp. Không ép video vào thumbnail ngang. Bản phát tương ứng: 480×854, 720×1280, 1080×1920 khi nguồn cho phép; kiểm tra kích thước chẵn và tỉ lệ thực khi encode, không upscale.
 4. **Hậu trường trên trang chủ**: một video BTS dọc, hai ảnh setup/chi tiết và đoạn giới thiệu ngắn. Có liên kết đến tab Hậu trường của dự án. Gallery ảnh tác phẩm là section riêng.
