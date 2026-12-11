@@ -3,8 +3,8 @@ import Link from "next/link";
 import { useState } from "react";
 import { ArrowUpRight, Menu, X } from "lucide-react";
 
-export function Brand({ name = "FRAME" }: { name?: string }) {
-  return <Link href="/" className="brand" aria-label={`${name}, về trang chủ`}><span className="logo">f.</span><span>{name}<small>PHOTO & FILM</small></span></Link>;
+export function Brand({ name = "Anhhv" }: { name?: string }) {
+  return <Link href="/" className="brand" aria-label={`${name}, về trang chủ`}><span className="logo">a.</span><span>{name}<small>PHOTO & FILM</small></span></Link>;
 }
 export function SiteHeader({ brand }: { brand: string }) {
   const [open, setOpen] = useState(false);

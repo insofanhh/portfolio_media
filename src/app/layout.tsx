@@ -15,9 +15,9 @@ import { appUrl } from "@/lib/env";
 
 export const metadata: Metadata = {
   metadataBase: new URL(appUrl()),
-  title: { default: "FRAME — Photography & Film", template: "%s · FRAME" },
+  title: { default: "Anhhv — Photography & Film", template: "%s · Anhhv" },
   description: "Portfolio nhiếp ảnh và phim sản phẩm. Những câu chuyện kể qua ánh sáng, chuyển động và từng khung hình.",
-  openGraph: { type: "website", locale: "vi_VN", siteName: "FRAME" },
+  openGraph: { type: "website", locale: "vi_VN", siteName: "Anhhv" },
   twitter: { card: "summary_large_image" },
 };
 export default function RootLayout({ children }: { children: React.ReactNode }) {
