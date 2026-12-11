@@ -3,6 +3,7 @@ import { unstable_cache } from "next/cache";
 import { db } from "./db";
 import { defaultSettings, type Settings, type PublicMedia, type PublicProject } from "./types";
 import { isR2 } from "./env";
+import { normalizeSkills } from "./skills";
 
 export const projectInclude = { media: { include: { media: { include: { variants: true } } }, orderBy: { sortOrder: "asc" as const } } } satisfies Prisma.ProjectInclude;
 export type ProjectRecord = Prisma.ProjectGetPayload<{ include: typeof projectInclude }>;
@@ -40,5 +41,6 @@ export const publishedProjects = unstable_cache(async () => {
 export async function publishedProject(slug: string) { return (await publishedProjects()).find(project => project.slug === slug); }
 export const siteSettings = unstable_cache(async (): Promise<Settings> => {
   const settings = await db.siteSettings.findUnique({ where: { id: "site" } });
-  return { ...defaultSettings, ...(settings?.data as Partial<Settings> || {}) };
+  const data = settings?.data as Partial<Settings> | undefined;
+  return { ...defaultSettings, ...data, skills: normalizeSkills(data?.skills) };
 }, ["site-settings"], { tags: ["site-settings"], revalidate: 60 });

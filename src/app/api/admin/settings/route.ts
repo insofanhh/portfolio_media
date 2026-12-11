@@ -9,6 +9,7 @@ import type { PublicMedia } from "@/lib/types";
 import { isR2 } from "@/lib/env";
 import type { Prisma } from "@prisma/client";
 import { currentProfileMediaId } from "@/lib/profile-media";
+import { normalizeSkills } from "@/lib/skills";
 export async function PUT(request: Request) {
   try {
     const user = await adminMutation(request);
@@ -30,7 +31,9 @@ export async function PUT(request: Request) {
         });
         profileImage = { id: media.id, kind: "image", name: media.originalName, alt: data.profileImageAlt || `Chân dung ${data.name}`, caption: "", width: media.width || 1080, height: media.height || 1350, duration: null, focalX: .5, focalY: .5, variants };
       }
-      const snapshot = { ...data, profileImage } as unknown as Prisma.InputJsonObject;
+      const current = data.skills === undefined ? await tx.siteSettings.findUnique({ where: { id: "site" }, select: { data: true } }) : null;
+      const skills = data.skills ?? normalizeSkills((current?.data as { skills?: unknown } | undefined)?.skills);
+      const snapshot = { ...data, skills, profileImage } as unknown as Prisma.InputJsonObject;
       await tx.siteSettings.upsert({ where: { id: "site" }, create: { id: "site", data: snapshot }, update: { data: snapshot } });
       await tx.auditLog.create({ data: { userId: user.id, action: "SETTINGS_UPDATE", targetId: "site" } });
       return profileImage;

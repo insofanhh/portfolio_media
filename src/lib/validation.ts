@@ -1,4 +1,12 @@
 import { z } from "zod";
+import { maxSkills, skillIcons } from "./skills";
+
+export const skillsSchema = z.array(z.object({
+  id: z.string().regex(/^[a-zA-Z0-9_-]{1,64}$/),
+  icon: z.enum(skillIcons),
+  title: z.string().trim().min(1).max(80),
+  description: z.string().trim().max(240).default(""),
+})).max(maxSkills).refine(skills => new Set(skills.map(skill => skill.id)).size === skills.length, "Kỹ năng bị trùng mã.");
 
 export const projectSchema = z.object({
   title: z.string().trim().min(2).max(150),
@@ -26,6 +34,7 @@ export const settingsSchema = z.object({
   tiktok: z.union([z.url().regex(/^https:\/\//), z.literal("")]),
   youtube: z.union([z.url().regex(/^https:\/\//), z.literal("")]), heroProjectId: z.string().max(40),
   profileMediaId: z.string().max(40).default(""), profileImageAlt: z.string().trim().max(300).default(""),
+  skills: skillsSchema.optional(),
 });
 export const inquirySchema = z.object({
   name: z.string().trim().min(2).max(100), email: z.email().max(200),

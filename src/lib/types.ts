@@ -1,3 +1,5 @@
+import { defaultSkills, type Skill } from "./skills";
+
 export type ProjectType = "PHOTO" | "VIDEO" | "MIXED";
 export type Placement = "MAIN" | "BEHIND_THE_SCENES";
 
@@ -52,6 +54,7 @@ export interface Settings {
   profession: string;
   bio: string;
   about: string;
+  skills: Skill[];
   email: string;
   phone: string;
   location: string;
@@ -70,6 +73,7 @@ export const defaultSettings: Settings = {
   bio: "Tôi tạo nên những hình ảnh và thước phim giàu cảm xúc, giúp thương hiệu kể câu chuyện của riêng mình.",
   about: "Tôi đồng hành từ concept, sản xuất đến hậu kỳ, với sự chỉn chu trong từng chi tiết và một góc nhìn nhất quán cho thương hiệu.",
   email: "",
+  skills: defaultSkills,
   phone: "",
   location: "Việt Nam",
   instagram: "",
