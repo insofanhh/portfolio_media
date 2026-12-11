@@ -45,9 +45,14 @@ try {
     assert.ok(html.includes('aria-label="Kỹ năng"'));
     assert.ok(html.includes(skills[0].title)); assert.ok(html.includes(skills[1].title));
     assert.ok(html.indexOf(skills[0].title) < html.indexOf(skills[1].title));
-    assert.ok(html.includes('aria-label="Thiết bị &amp; Ứng dụng"'));
-    assert.ok(html.includes(equipment[0].title)); assert.ok(html.includes(applications[0].title));
-    assert.ok(html.indexOf(skills[0].title) < html.indexOf(equipment[0].title));
+    if (path === "/about") {
+      assert.ok(html.includes('aria-label="Thiết bị &amp; Ứng dụng"'));
+      assert.ok(html.includes(equipment[0].title)); assert.ok(html.includes(applications[0].title));
+      assert.ok(html.indexOf(skills[0].title) < html.indexOf(equipment[0].title));
+    } else {
+      assert.ok(!html.includes('aria-label="Thiết bị &amp; Ứng dụng"'));
+      assert.ok(!html.includes(equipment[0].title)); assert.ok(!html.includes(applications[0].title));
+    }
   }
   for (const invalid of [[{ ...skills[0], icon: "invalid" }], [skills[0], skills[0]]]) {
     await expect(await call("/api/admin/settings", "PUT", { ...settings, skills: invalid }), 400);
@@ -68,7 +73,7 @@ try {
   await expect(await call("/api/admin/settings", "PUT", { ...settings, applications: [] }), 200);
   for (const path of ["/", "/about"]) {
     const html = await (await call(path)).text();
-    assert.ok(html.includes('aria-label="Thiết bị &amp; Ứng dụng"'));
+    assert.equal(html.includes('aria-label="Thiết bị &amp; Ứng dụng"'), path === "/about");
     assert.ok(!html.includes('aria-label="Ứng dụng"'));
   }
   await expect(await call("/api/admin/settings", "PUT", { ...settings, skills: [], equipment: [], applications: [] }), 200);

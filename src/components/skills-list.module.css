@@ -1,6 +1,6 @@
 .skills { margin: 28px 0 30px; }
 .compact { margin: 17px 0 16px; }
-.rows { list-style: none; margin: 0; padding: 0; }
+.rows { display: grid; grid-template-columns: minmax(0, 1fr); column-gap: 28px; list-style: none; margin: 0; padding: 0; }
 .rows li { display: flex; align-items: center; justify-content: space-between; gap: 10px; border-bottom: 1px solid #dbd5e3; padding: 10px 0; font-size: 12px; line-height: 1.75; color: #6b597b; }
 .rows li > span { min-width: 0; overflow-wrap: anywhere; }
 .rows li > svg { flex-shrink: 0; }
@@ -8,10 +8,15 @@
 .groups { display: grid; gap: 24px; }
 .skills .groupHeading { margin: 0 0 16px; color: #776486; font-size: 12px; font-weight: 500; }
 .list { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 26px 24px; margin: 0; padding: 0; list-style: none; }
+.groups > div { min-width: 0; }
+.groups .list { grid-template-columns: minmax(0, 1fr); }
 .list li { min-width: 0; padding: 0 0 0 14px; border-left: 2px solid rgb(141 98 217 / 13%); }
 .icon { display: inline-flex; margin-bottom: 10px; color: var(--purple); }
 .list h3 { margin: 0 0 6px; font-size: 15px; line-height: 1.5; font-weight: 500; overflow-wrap: anywhere; }
 .skills .list p { margin: 0; color: #777080; font-size: 12px; line-height: 1.7; overflow-wrap: anywhere; }
+@media (min-width: 1024px) {
+  .rows, .groups { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
 @media (max-width: 620px) {
   .list { gap: 22px 16px; }
   .list li { padding-left: 10px; }
