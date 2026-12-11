@@ -77,7 +77,7 @@ export interface Settings {
 export const defaultSettings: Settings = {
   name: "Tên của bạn",
   brand: "FRAME",
-  profession: "Photographer & Videographer",
+  profession: "Photo & Videographer",
   bio: "Tôi tạo nên những hình ảnh và thước phim giàu cảm xúc, giúp thương hiệu kể câu chuyện của riêng mình.",
   about: "Tôi đồng hành từ concept, sản xuất đến hậu kỳ, với sự chỉn chu trong từng chi tiết và một góc nhìn nhất quán cho thương hiệu.",
   email: "",
