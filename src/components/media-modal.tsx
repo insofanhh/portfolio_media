@@ -42,7 +42,7 @@ export function MediaModal({ items, index, onChange, onClose, projectTitle = "Nh
     }}>
     <header className={styles.header}><div><p className="eyebrow">BEHIND THE SCENES <span>/ {item?.kind === "video" ? "VIDEO" : "PHOTO"}</span></p><h2 id={headingId}>{title || item?.caption || "Một góc hậu trường"}</h2></div><button className={styles.control} onClick={onClose} aria-label="Đóng trình xem"><X size={21} /></button></header>
     <div className={styles.stage}>
-      {item && <><MediaImage media={item} className={styles.blur} thumbnail /><div className={styles.media}>{item.kind === "video" ? <VideoPlayer key={item.id} media={item} /> : <MediaImage key={item.id} media={item} fit="contain" priority sizes="(max-width: 700px) 95vw, 1000px" />}</div></>}
+      {item && <><MediaImage media={item} className={styles.blur} thumbnail /><div className={styles.media}>{item.kind === "video" ? <VideoPlayer key={item.id} media={item} autoPlay /> : <MediaImage key={item.id} media={item} fit="contain" priority sizes="(max-width: 700px) 95vw, 1000px" />}</div></>}
       {items.length > 1 && <><button className={`${styles.control} ${styles.prev}`} onClick={() => move(-1)} aria-label="Media trước"><ChevronLeft size={22} /></button><button className={`${styles.control} ${styles.next}`} onClick={() => move(1)} aria-label="Media tiếp theo"><ChevronRight size={22} /></button></>}
     </div>
     <footer className={styles.footer}><div className={styles.details}><p className={styles.source}>{item?.kind === "video" ? <Film size={15} /> : <ImageIcon size={15} />}{projectTitle}</p>{item?.caption && title && item.caption !== title && <p className={styles.caption}>{item.caption}</p>}
