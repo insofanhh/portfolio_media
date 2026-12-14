@@ -31,14 +31,15 @@ export async function PUT(request: Request) {
         });
         profileImage = { id: media.id, kind: "image", name: media.originalName, alt: data.profileImageAlt || `Chân dung ${data.name}`, caption: "", width: media.width || 1080, height: media.height || 1350, duration: null, focalX: .5, focalY: .5, variants };
       }
-      // Older admin tabs may omit newer lists. Preserve them instead of clearing them.
-      const current = [data.skills, data.equipment, data.applications].some(value => value === undefined)
+      // Older admin tabs may omit newer fields. Preserve them instead of clearing them.
+      const current = [data.skills, data.equipment, data.applications, data.dateOfBirth].some(value => value === undefined)
         ? await tx.siteSettings.findUnique({ where: { id: "site" }, select: { data: true } }) : null;
-      const stored = current?.data as { skills?: unknown; equipment?: unknown; applications?: unknown } | undefined;
+      const stored = current?.data as { skills?: unknown; equipment?: unknown; applications?: unknown; dateOfBirth?: string } | undefined;
       const skills = data.skills ?? normalizeSkills(stored?.skills);
       const equipment = data.equipment ?? normalizeSkills(stored?.equipment, []);
       const applications = data.applications ?? normalizeSkills(stored?.applications, []);
-      const snapshot = { ...data, skills, equipment, applications, profileImage } as unknown as Prisma.InputJsonObject;
+      const dateOfBirth = data.dateOfBirth ?? stored?.dateOfBirth ?? "";
+      const snapshot = { ...data, skills, equipment, applications, dateOfBirth, profileImage } as unknown as Prisma.InputJsonObject;
       await tx.siteSettings.upsert({ where: { id: "site" }, create: { id: "site", data: snapshot }, update: { data: snapshot } });
       await tx.auditLog.create({ data: { userId: user.id, action: "SETTINGS_UPDATE", targetId: "site" } });
       return profileImage;

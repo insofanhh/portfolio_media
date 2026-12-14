@@ -82,6 +82,15 @@
 .profile-image-actions{display:flex;align-items:center;flex-wrap:wrap;gap:16px;margin-top:13px}.profile-image-actions .button{font-size:11px;min-height:42px;padding:9px 14px}.profile-image-actions .text-link{font-size:11px}
 .profile-image-actions label.file-picker{display:inline-flex;flex-direction:row;align-items:center;justify-content:center;gap:8px;margin:0}
 .about-intro>div{min-width:0}.about-visual{width:100%}
+.about-intro{grid-template-areas:"introduction personal" "details portrait";align-items:start;row-gap:32px}
+.about-copy{grid-area:introduction}.about-details{grid-area:details}.about-intro>.about-details>p:first-child{margin-top:0}
+.about-intro>.about-visual{grid-area:portrait}
+.about-personal-info{grid-area:personal;min-width:0;padding:26px 28px;border:1px solid #ffffffbd;border-radius:24px;background:linear-gradient(135deg,#ffffff80,#f5effb55);box-shadow:inset 0 1px 0 #fff9,0 12px 32px #6650780a;backdrop-filter:blur(16px);-webkit-backdrop-filter:blur(16px)}
+.about-personal-info h2{font-size:18px;letter-spacing:-.3px;font-weight:500}.about-personal-info dl{margin:17px 0 0}
+.about-personal-info dl>div{display:grid;grid-template-columns:minmax(130px,.9fr) minmax(0,1.2fr);gap:14px;align-items:baseline;padding:12px 0;border-bottom:1px solid #8b769c1c}.about-personal-info dl>div:last-child{border:0;padding-bottom:0}
+.about-personal-info dt{display:flex;align-items:center;gap:9px;font-size:11px;color:#877392}.about-personal-info dt svg{flex-shrink:0;color:#9876b9}.about-personal-info dd{margin:0;font-size:12px;font-weight:500;overflow-wrap:anywhere}.about-personal-info a:hover{color:var(--purple)}
+@media(max-width:1050px){.about-personal-info{padding:22px}.about-personal-info dl>div{grid-template-columns:1fr;gap:3px}}
+@media(max-width:650px){.about-intro{grid-template-areas:"introduction" "personal" "portrait" "details";row-gap:28px}.about-personal-info{padding:22px;border-radius:20px}.about-personal-info dl>div{grid-template-columns:minmax(112px,.9fr) minmax(0,1.2fr);gap:12px}.about-personal-info h2{font-size:17px}}
 .about-profile-empty{display:flex;align-items:center;justify-content:center;background:linear-gradient(145deg,#eee7f5,#d8c7e9);color:#a184b7;min-height:440px}
 @media(max-width:620px){.about-profile-empty{min-height:0}}
 @media(max-width:650px){.profile-image-field{align-items:flex-start;gap:15px;padding:16px}.profile-image-preview{width:90px}.profile-image-actions{gap:12px}.profile-image-actions .button{font-size:10px;padding:8px 10px}.profile-image-controls>small{font-size:9px}}

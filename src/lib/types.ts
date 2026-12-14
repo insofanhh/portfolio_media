@@ -58,6 +58,7 @@ export interface Settings {
   name: string;
   brand: string;
   profession: string;
+  dateOfBirth: string;
   bio: string;
   about: string;
   skills: Skill[];
@@ -78,6 +79,7 @@ export const defaultSettings: Settings = {
   name: "Tên của bạn",
   brand: "Anhhv",
   profession: "Photo & Videographer",
+  dateOfBirth: "",
   bio: "Tôi tạo nên những hình ảnh và thước phim giàu cảm xúc, giúp thương hiệu kể câu chuyện của riêng mình.",
   about: "Tôi đồng hành từ concept, sản xuất đến hậu kỳ, với sự chỉn chu trong từng chi tiết và một góc nhìn nhất quán cho thương hiệu.",
   email: "",
