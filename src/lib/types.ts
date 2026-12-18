@@ -1,4 +1,5 @@
 import { defaultSkills, type Skill } from "./skills";
+import { defaultCv, type CvSettings } from "./cv";
 
 export type ProjectType = "PHOTO" | "VIDEO" | "MIXED";
 export type Placement = "MAIN" | "BEHIND_THE_SCENES";
@@ -55,6 +56,7 @@ export interface BackstageItem {
   source: "project" | "standalone";
 }
 export interface Settings {
+  cv: CvSettings;
   name: string;
   brand: string;
   profession: string;
@@ -76,6 +78,7 @@ export interface Settings {
   profileImage: PublicMedia | null;
 }
 export const defaultSettings: Settings = {
+  cv: defaultCv(),
   name: "Tên của bạn",
   brand: "Anhhv",
   profession: "Photo & Videographer",

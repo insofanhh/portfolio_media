@@ -1,6 +1,7 @@
 import { z } from "zod";
 import { maxSkills, skillIcons } from "./skills";
 import { dateOfBirthSchema } from "./date-of-birth";
+import { cvSchema } from "./cv";
 
 export const skillsSchema = z.array(z.object({
   id: z.string().regex(/^[a-zA-Z0-9_-]{1,64}$/),
@@ -28,6 +29,7 @@ export const projectSchema = z.object({
   isDemo: z.boolean().default(false),
 });
 export const settingsSchema = z.object({
+  cv: cvSchema.optional(),
   name: z.string().trim().min(2).max(80), brand: z.string().trim().min(2).max(40),
   profession: z.string().trim().min(2).max(100), bio: z.string().max(1000), about: z.string().max(5000),
   dateOfBirth: dateOfBirthSchema.optional(),

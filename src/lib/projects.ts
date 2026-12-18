@@ -4,6 +4,7 @@ import { db } from "./db";
 import { defaultSettings, type Settings, type PublicMedia, type PublicProject } from "./types";
 import { isR2 } from "./env";
 import { normalizeSkills } from "./skills";
+import { normalizeCv } from "./cv";
 
 export const projectInclude = { media: { include: { media: { include: { variants: true } } }, orderBy: { sortOrder: "asc" as const } } } satisfies Prisma.ProjectInclude;
 export type ProjectRecord = Prisma.ProjectGetPayload<{ include: typeof projectInclude }>;
@@ -42,5 +43,5 @@ export async function publishedProject(slug: string) { return (await publishedPr
 export const siteSettings = unstable_cache(async (): Promise<Settings> => {
   const settings = await db.siteSettings.findUnique({ where: { id: "site" } });
   const data = settings?.data as Partial<Settings> | undefined;
-  return { ...defaultSettings, ...data, skills: normalizeSkills(data?.skills), equipment: normalizeSkills(data?.equipment, []), applications: normalizeSkills(data?.applications, []) };
+  return { ...defaultSettings, ...data, cv: normalizeCv(data?.cv), skills: normalizeSkills(data?.skills), equipment: normalizeSkills(data?.equipment, []), applications: normalizeSkills(data?.applications, []) };
 }, ["site-settings"], { tags: ["site-settings"], revalidate: 60 });

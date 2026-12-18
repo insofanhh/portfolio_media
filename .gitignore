@@ -19,3 +19,4 @@ cloudflare/media-worker/dist/
 .dev.vars*
 !.dev.vars.example
 .wrangler/
+/output/pdf/

@@ -82,6 +82,10 @@
 .profile-image-actions{display:flex;align-items:center;flex-wrap:wrap;gap:16px;margin-top:13px}.profile-image-actions .button{font-size:11px;min-height:42px;padding:9px 14px}.profile-image-actions .text-link{font-size:11px}
 .profile-image-actions label.file-picker{display:inline-flex;flex-direction:row;align-items:center;justify-content:center;gap:8px;margin:0}
 .about-intro>div{min-width:0}.about-visual{width:100%}
+.cv-download{position:relative;display:inline-flex;flex-shrink:0}.cv-download-error{position:absolute;z-index:25;top:calc(100% + 10px);right:0;width:min(280px,70vw);padding:12px 15px;border:1px solid #e5d8f0;border-radius:12px;background:#fff;color:#874468;font-size:12px;box-shadow:0 8px 28px #41295120}.cv-download-error a{text-decoration:underline;display:block;margin-top:5px}
+.cv-page{max-width:900px;margin:0 auto;padding:28px 24px 60px}.cv-toolbar{max-width:794px;margin:0 auto 25px;display:flex;justify-content:space-between;align-items:center;gap:16px}.cv-toolbar .text-link{font-size:12px}
+@media(max-width:650px){.cv-page{padding:20px 12px 35px}.cv-toolbar{gap:12px}.cv-toolbar .text-link{font-size:10px}.cv-toolbar .button{padding:10px 15px;font-size:11px}.site-header>.cv-download{margin-left:auto}.site-header .header-contact{gap:9px}}
+@media print{@page{size:A4;margin:15mm}.cv-toolbar,.cv-page~*,body>.skip-link{display:none!important}.cv-page{padding:0;max-width:none}body{background:#fff!important}}
 .about-intro{grid-template-areas:"introduction personal" "details portrait";align-items:start;row-gap:32px}
 .about-copy{grid-area:introduction}.about-details{grid-area:details}.about-intro>.about-details>p:first-child{margin-top:0}
 .about-intro>.about-visual{grid-area:portrait}
@@ -95,3 +99,5 @@
 @media(max-width:620px){.about-profile-empty{min-height:0}}
 @media(max-width:650px){.profile-image-field{align-items:flex-start;gap:15px;padding:16px}.profile-image-preview{width:90px}.profile-image-actions{gap:12px}.profile-image-actions .button{font-size:10px;padding:8px 10px}.profile-image-controls>small{font-size:9px}}
 @media(max-width:380px){.profile-image-field{flex-direction:column}.profile-image-preview{width:120px}}
+
+@media(max-width:380px){.site-header{gap:9px}.site-header .header-contact{display:flex;padding:7px 10px;font-size:10px;gap:7px}.site-header>.cv-download{margin-left:auto}}
