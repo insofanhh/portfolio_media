@@ -43,7 +43,7 @@ export function CvEditor({ settings, projects, disabled, onChange }: { settings:
   function toggleProject(id: string) { change("projectIds", cv.projectIds.includes(id) ? cv.projectIds.filter(value => value !== id) : [...cv.projectIds, id]); }
   const chosen = cv.projectIds.flatMap(id => eligible.find(project => project.id === id) || []);
   return <div className="admin-panel"><div className="panel-title"><h2>CV & hồ sơ ứng tuyển</h2><span>PDF A4 · Tiếng Việt</span></div>
-    <p className="help-text">CV dùng họ tên, liên hệ, kỹ năng, thiết bị và ứng dụng từ cài đặt website. Các mục dưới đây chỉ xuất hiện trong CV. Nội dung CV được công khai sau khi lưu.</p>
+    <p className="help-text">CV dùng ảnh profile, họ tên, liên hệ, kỹ năng, thiết bị và ứng dụng từ cài đặt website. Các mục dưới đây chỉ xuất hiện trong CV. Nội dung CV được công khai sau khi lưu.</p>
     <fieldset disabled={disabled}>
       <label>Chức danh trên CV<input value={cv.headline} maxLength={100} placeholder={settings.profession} onChange={event => change("headline", event.target.value)} /><span className="help-text">Để trống để dùng chức danh hiện tại.</span></label>
       <label>Tóm tắt chuyên môn<textarea value={cv.summary} rows={4} maxLength={1500} placeholder={settings.bio} onChange={event => change("summary", event.target.value)} /><span className="help-text">Nêu thế mạnh, lĩnh vực sản xuất và giá trị bạn đóng góp trong 3-4 câu. Để trống để dùng giới thiệu ngắn.</span></label>

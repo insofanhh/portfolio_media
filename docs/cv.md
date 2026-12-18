@@ -17,7 +17,9 @@ CV tự ngắt trang khi nội dung dài. Nên giữ mô tả ngắn và chọn 
 
 ## Cấu trúc và vận hành
 
-- Bố cục một cột, tiêu đề rõ ràng; thông tin liên hệ, tóm tắt, kinh nghiệm, dự án, năng lực, công cụ, học vấn và các mục bổ sung.
+- Bố cục: chân dung tròn bên trái phần giới thiệu, liên hệ bằng icon; học vấn/chứng chỉ hai cột; kinh nghiệm dạng timeline; kỹ năng và công cụ dạng thẻ. Mỗi mục nằm trong một panel kính mờ có viền sáng.
+- Trang web dùng backdrop blur trên nền chuyển màu; PDF mô phỏng kính bằng nền ambient và panel bán trong suốt, giữ text/icon dạng vector. Ảnh chân dung lấy từ ảnh profile hiện có, crop tròn theo điểm lấy nét.
+- Nội dung dài tự ngắt trang, kể cả học vấn/chứng chỉ hai cột. Mục thiếu dữ liệu được ẩn.
 - Hướng nội dung tham khảo [MIT CAPD: Resumes](https://capd.mit.edu/resources/resumes/) và [Portfolios](https://capd.mit.edu/channels/portfolios/): mô tả đóng góp/kết quả thực tế và liên kết tác phẩm.
 - PDF được tạo trong trình duyệt bằng `pdf-lib` và fontkit. Thư viện và font chỉ tải khi người xem bấm tải, không dùng dịch vụ tạo PDF trả phí.
 - `/api/cv` chỉ trả nội dung công khai đã chuẩn bị cho CV, không trả toàn bộ cài đặt hoặc media. Chỉ dự án đã xuất bản và không phải demo được đưa vào file.

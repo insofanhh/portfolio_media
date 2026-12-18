@@ -1,10 +1,11 @@
 import "dotenv/config";
 import assert from "node:assert/strict";
-import { readFile, writeFile, mkdir } from "node:fs/promises";
+import { writeFile, mkdir } from "node:fs/promises";
 import { Prisma } from "@prisma/client";
 import { defaultSettings, type Settings } from "../src/lib/types";
 import { defaultCv, type CvDocument } from "../src/lib/cv";
 import { createCvPdf } from "../src/lib/cv-pdf";
+import { cvPdfAssets } from "./cv-pdf-assets";
 
 // Temporary data is restricted to the project's local database and app.
 assert.ok(["127.0.0.1", "localhost", "[::1]"].includes(new URL(process.env.DATABASE_URL!).hostname));
@@ -47,9 +48,8 @@ try {
   assert.ok(!home.includes("Cùng hợp tác"));
   const preview = await (await call("/cv", "GET", undefined, false)).text();
   assert.ok(preview.includes(cv.summary));
-  const [regular, semibold] = await Promise.all([readFile("public/fonts/BeVietnamPro-Regular.ttf"), readFile("public/fonts/BeVietnamPro-SemiBold.ttf")]);
   await mkdir(".local/cv-qa", { recursive: true });
-  await writeFile(".local/cv-qa/full.pdf", await createCvPdf(doc, { regular, semibold }));
+  await writeFile(".local/cv-qa/full.pdf", await createCvPdf(doc, await cvPdfAssets(doc, base)));
   await save({ ...settings, cv: { ...cv, projectIds: ["duplicate", "duplicate"] } }, 400);
   const { cv: omitted, ...legacy } = settings;
   assert.ok(omitted);

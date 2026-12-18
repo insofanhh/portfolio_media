@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { buildCvDocument, cvFilename, cvSchema, defaultCv, normalizeCv, type CvProject } from "../src/lib/cv";
+import { buildCvDocument, cvFilename, cvSchema, cvSectionKind, defaultCv, normalizeCv, type CvProject } from "../src/lib/cv";
 import { defaultSettings } from "../src/lib/types";
 import { settingsSchema } from "../src/lib/validation";
 
@@ -36,4 +36,14 @@ test("CV filenames normalize Vietnamese and cannot inject paths", () => {
   assert.equal(cvFilename("Anh Hà"), "anh-ha-cv.pdf");
   assert.equal(cvFilename("Đặng Ánh"), "dang-anh-cv.pdf");
   assert.equal(cvFilename("../../"), "portfolio-cv.pdf");
+});
+
+test("CV selects an optimized portrait, puts credentials first and separates each tool chip", () => {
+  const cv = { ...defaultCv(), education: [{ id: "edu", title: "Truyền thông", subtitle: "Trường", period: "2020 - 2024", description: "" }], certifications: [{ id: "cert", title: "Quay phim", subtitle: "Đào tạo", period: "2024", description: "" }] };
+  const profile = { id: "portrait", kind: "image" as const, name: "portrait", alt: "Ảnh profile", caption: "", width: 1080, height: 1350, duration: null, focalX: .4, focalY: .2, variants: [240, 480, 960].map(width => ({ id: String(width), kind: "IMAGE", name: String(width), url: `/profile-${width}.webp`, width, height: width, bytes: 1000, mime: "image/webp" })) };
+  const doc = buildCvDocument({ ...defaultSettings, cv, profileImage: profile, applications: [{ id: "apps", icon: "monitor", title: "Capcut, Photoshop", description: "Hậu kỳ" }] }, [], "https://portfolio.example");
+  assert.equal(doc.portrait?.url, "/profile-480.webp");
+  assert.equal(doc.portrait?.focalY, .2);
+  assert.deepEqual(doc.sections.slice(0, 2).map(cvSectionKind), ["education", "certifications"]);
+  assert.deepEqual(doc.sections.find(section => cvSectionKind(section) === "tools")?.entries.map(entry => entry.title), ["Capcut", "Photoshop"]);
 });
