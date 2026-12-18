@@ -119,7 +119,7 @@ export async function createCvPdf(data: CvDocument, assets: CvPdfAssets): Promis
       let chips: Chip[] = [], used = 0;
       const flush = () => { if (chips.length) rows.push({ height: Math.max(...chips.map(chip => chip.height)) + 7, chips }); chips = []; used = 0; };
       for (const entry of section.entries) {
-        const chipWidth = Math.min(inner, Math.max(regular.widthOfTextAtSize(clean(entry.title), 8) + 32, entry.description ? 155 : 0));
+        const chipWidth = Math.min(inner, Math.max(semibold.widthOfTextAtSize(clean(entry.title), 8) + 36, entry.description ? 155 : 0));
         const title = wrap(entry.title, semibold, 8, chipWidth - 32);
         const description = entry.description ? wrap(entry.description, regular, 7, chipWidth - 32) : [];
         const chip = { width: chipWidth, height: 15 + title.length * 11 + description.length * 10, title, description, icon: entry.icon || "check" as CvIconName };
