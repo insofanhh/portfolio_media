@@ -26,12 +26,11 @@ export function CvDocument({ data }: { data: Document }) {
   return <article className={styles.document} aria-label={`CV ${data.name}`}>
     <header className={styles.header}>
       <div className={styles.portrait}>{data.portrait ? <img src={data.portrait.url} alt={data.portrait.alt} width={240} height={240} style={{ objectPosition: `${data.portrait.focalX * 100}% ${data.portrait.focalY * 100}%` }} /> : <span aria-label={`Ảnh đại diện ${data.name}`}>{data.name.trim().split(/\s+/).map(word => word[0]).slice(-2).join("")}</span>}</div>
-      <div className={styles.introduction}><p className={styles.eyebrow}>{data.brand} / CREATIVE MEDIA</p><h1>{data.name}</h1><p className={styles.headline}>{data.headline}</p>{data.summary && <p className={styles.summary}>{data.summary}</p>}
+      <div className={styles.introduction}><h1>{data.name}</h1><p className={styles.headline}>{data.headline}</p>{data.summary && <p className={styles.summary}>{data.summary}</p>}
         <dl className={styles.contact}>{contacts.map(item => <div key={item.label}><dt title={item.label}><Icon name={contactIcon(item.label)} size={14} /><span className="sr-only">{item.label}</span></dt><dd>{item.href ? <a href={item.href}>{item.value}</a> : item.value}</dd></div>)}</dl>
       </div>
     </header>
     {!!credentials.length && <div className={styles.credentials}>{credentials.map(section => <Section key={section.title} section={section} />)}</div>}
     {sections.map(section => <Section key={section.title} section={section} />)}
-    <footer className={styles.footer}>PHOTO / VIDEO / VISUAL STORYTELLING</footer>
   </article>;
 }

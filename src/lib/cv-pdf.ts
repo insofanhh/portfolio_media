@@ -84,7 +84,7 @@ export async function createCvPdf(data: CvDocument, assets: CvPdfAssets): Promis
       contactX += required;
     }
   }
-  const headerHeight = Math.max(138, 18 + 12 + nameLines.length * 32 + headlineLines.length * 15 + (summaryLines.length ? 7 + summaryLines.length * 12 : 0) + 12 + (contactRows.length ? (contactRow + 1) * 15 : 0) + 18);
+  const headerHeight = Math.max(138, 18 + nameLines.length * 32 + headlineLines.length * 15 + (summaryLines.length ? 7 + summaryLines.length * 12 : 0) + 12 + (contactRows.length ? (contactRow + 1) * 15 : 0) + 18);
   rounded(margin, y, contentWidth, headerHeight, 16, .61);
   const portraitSize = 94;
   const portraitX = margin + 20;
@@ -97,7 +97,6 @@ export async function createCvPdf(data: CvDocument, assets: CvPdfAssets): Promis
     write(initials, portraitX + (portraitSize - semibold.widthOfTextAtSize(clean(initials), 27)) / 2, portraitTop - 31, 27, true, purple);
   }
   let hy = y - 18;
-  write(`${data.brand.toUpperCase()} / CREATIVE MEDIA`, headerX, hy, 6.5, true, muted); hy -= 13;
   for (const line of nameLines) { write(line, headerX, hy, 27, true); hy -= 32; }
   for (const line of headlineLines) { write(line, headerX, hy, 10.5, false, purple); hy -= 15; }
   if (summaryLines.length) { hy -= 7; for (const line of summaryLines) { write(line, headerX, hy, 8.5, false, muted); hy -= 12; } }
@@ -223,7 +222,6 @@ export async function createCvPdf(data: CvDocument, assets: CvPdfAssets): Promis
   const pages = pdf.getPages();
   pages.forEach((item, index) => {
     page = item;
-    write("PHOTO / VIDEO / VISUAL STORYTELLING", margin + 3, 27, 6, false, muted);
     const counter = `${index + 1} / ${pages.length}`;
     write(counter, A4[0] - margin - regular.widthOfTextAtSize(counter, 7), 27, 7, false, muted);
   });
