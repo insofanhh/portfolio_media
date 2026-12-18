@@ -64,7 +64,7 @@ export function buildCvDocument(settings: Settings, projects: CvProject[], origi
   entries("Kinh nghiệm làm việc", cv.experience);
   const eligible = projects.filter(project => !project.isDemo);
   const selected = cv.projectIds.length ? cv.projectIds.flatMap(id => eligible.find(project => project.id === id) || []) : eligible.slice(0, 3);
-  if (cv.includeProjects && selected.length) sections.push({ title: "Dự án tiêu biểu", entries: selected.map(project => ({ title: project.title, meta: [project.role, project.client, String(project.year)].filter(Boolean).join(" · "), description: project.summary, href: new URL(`/work/${project.slug}`, origin).href })) });
+  if (cv.includeProjects && selected.length) sections.push({ title: "Dự án tiêu biểu", entries: selected.map(project => ({ title: project.title, meta: [project.role, String(project.year)].filter(Boolean).join(" · "), description: project.summary, href: new URL(`/work/${project.slug}`, origin).href })) });
   if (settings.skills.length) sections.push({ title: "Kỹ năng chuyên môn", compact: true, entries: settings.skills.map(skill => ({ title: skill.title, description: skill.description, icon: "check" })) });
   const tools = [
     ...settings.applications.flatMap(item => item.title.split(/[,;\n]/).map(title => ({ title: title.trim(), description: item.description, icon: "monitor" as const }))),
